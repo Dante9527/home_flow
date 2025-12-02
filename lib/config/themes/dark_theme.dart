@@ -1,3 +1,9 @@
+/// 深色主題配置
+///
+/// 定義應用程式的深色主題色彩方案、Material 3 主題設定。
+///
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_colors.dart';
