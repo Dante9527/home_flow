@@ -55,73 +55,59 @@ sealed class DomainException implements Exception {
   String toString() => '$runtimeType: $message';
 }
 
-/// 驗證錯誤,當資料不符合領域規則時拋出。
+/// 認證失敗例外,當使用者認證或授權失敗時拋出 (401, 403)。
 ///
-/// 用於表示輸入資料違反業務邏輯約束,例如:
-/// - 必填欄位為空
-/// - 數值超出有效範圍
-/// - 格式不正確
-/// - 違反唯一性約束
+/// 用於表示各種認證與授權問題,例如:
+/// - 登入憑證無效 (帳號或密碼錯誤)
+/// - Token 無效或已過期
+/// - Refresh Token 無效
+/// - 權限不足,無法存取資源
+/// - 未登入嘗試存取需要認證的資源
 ///
 /// 參數:
-/// - [message] 描述驗證失敗原因的錯誤訊息
+/// - [message] 描述認證失敗原因的錯誤訊息
 /// - [cause] 可選的原始錯誤
 /// - [stackTrace] 可選的堆疊追蹤
 ///
 /// 拋出時機:
-/// - Model 建構子驗證失敗時
-/// - Use Case 執行前的參數驗證失敗時
-/// - Repository 方法接收到無效資料時
+/// - AuthRepository 的 `login()` 登入失敗時
+/// - AuthRepository 的 `refreshTokens()` Token 刷新失敗時
+/// - API 返回 401 Unauthorized 時
+/// - API 返回 403 Forbidden 時
+/// - TokenStorageService 發現 Token 不存在時嘗試存取保護資源
 ///
 /// 範例:
 /// ```dart
-/// // 在 Device model 中驗證電量範圍
-/// if (batteryLevel < 0 || batteryLevel > 100) {
-///   throw ValidationException('電量必須在 0-100 之間,收到: $batteryLevel');
+/// // 在 AuthRepository 實作中處理登入失敗
+/// try {
+///   final response = await api.post('/auth/login', data: credentials);
+/// } catch (e) {
+///   if (e is DioException && e.response?.statusCode == 401) {
+///     throw const AuthenticationException('帳號或密碼錯誤');
+///   }
 /// }
 ///
-/// // 在 Use Case 中驗證必填欄位
-/// if (deviceName.trim().isEmpty) {
-///   throw ValidationException('設備名稱不可為空');
-/// }
-/// ```
-final class ValidationException extends DomainException {
-  const ValidationException(super.message, {super.cause, super.stackTrace});
-}
-
-/// 查無資料錯誤,當請求的資源不存在時拋出。
-///
-/// 用於表示根據指定的識別碼或查詢條件無法找到對應的資料實體,例如:
-/// - 設備 ID 不存在
-/// - 房間 ID 不存在
-/// - 場景或自動化規則不存在
-///
-/// 參數:
-/// - [message] 描述找不到什麼資源的錯誤訊息
-/// - [cause] 可選的原始錯誤
-/// - [stackTrace] 可選的堆疊追蹤
-///
-/// 拋出時機:
-/// - Repository 的 `getDevice(id)` 找不到指定設備時
-/// - Repository 的 `getRoom(id)` 找不到指定房間時
-/// - Use Case 執行時依賴的資源不存在時
-///
-/// 範例:
-/// ```dart
-/// // 在 Repository 實作中
-/// final device = await api.fetchDevice(id);
-/// if (device == null) {
-///   throw NotFoundException('找不到 ID 為 $id 的設備');
+/// // 在 AuthInterceptor 中處理 Token 刷新失敗
+/// try {
+///   final newTokens = await authRepo.refreshTokens();
+/// } on AuthenticationException {
+///   // Token 無效,清除認證資料並導向登入頁
+///   await authRepo.clearAuthData();
+///   rethrow;
 /// }
 ///
-/// // 在 Use Case 中
-/// final scene = await sceneRepository.getScene(sceneId);
-/// if (scene == null) {
-///   throw NotFoundException('場景 $sceneId 不存在,無法執行');
+/// // 在 Use Case 中檢查認證狀態
+/// final user = await authRepo.getCurrentUser();
+/// if (user == null) {
+///   throw const AuthenticationException('請先登入以存取此功能');
 /// }
 /// ```
-final class NotFoundException extends DomainException {
-  const NotFoundException(super.message, {super.cause, super.stackTrace});
+final class AuthenticationException extends DomainException {
+  const AuthenticationException([
+    super.message = '認證失敗',
+    Object? cause,
+    StackTrace? stackTrace,
+  ]) : super(cause: cause, stackTrace: stackTrace);
 }
 
 /// 資料衝突錯誤,當操作違反唯一性約束或狀態不一致時拋出。
@@ -197,4 +183,73 @@ final class ConflictException extends DomainException {
 /// ```
 final class ConnectivityException extends DomainException {
   const ConnectivityException(super.message, {super.cause, super.stackTrace});
+}
+
+/// 查無資料錯誤,當請求的資源不存在時拋出。
+///
+/// 用於表示根據指定的識別碼或查詢條件無法找到對應的資料實體,例如:
+/// - 設備 ID 不存在
+/// - 房間 ID 不存在
+/// - 場景或自動化規則不存在
+///
+/// 參數:
+/// - [message] 描述找不到什麼資源的錯誤訊息
+/// - [cause] 可選的原始錯誤
+/// - [stackTrace] 可選的堆疊追蹤
+///
+/// 拋出時機:
+/// - Repository 的 `getDevice(id)` 找不到指定設備時
+/// - Repository 的 `getRoom(id)` 找不到指定房間時
+/// - Use Case 執行時依賴的資源不存在時
+///
+/// 範例:
+/// ```dart
+/// // 在 Repository 實作中
+/// final device = await api.fetchDevice(id);
+/// if (device == null) {
+///   throw NotFoundException('找不到 ID 為 $id 的設備');
+/// }
+///
+/// // 在 Use Case 中
+/// final scene = await sceneRepository.getScene(sceneId);
+/// if (scene == null) {
+///   throw NotFoundException('場景 $sceneId 不存在,無法執行');
+/// }
+/// ```
+final class NotFoundException extends DomainException {
+  const NotFoundException(super.message, {super.cause, super.stackTrace});
+}
+
+/// 驗證錯誤,當資料不符合領域規則時拋出。
+///
+/// 用於表示輸入資料違反業務邏輯約束,例如:
+/// - 必填欄位為空
+/// - 數值超出有效範圍
+/// - 格式不正確
+/// - 違反唯一性約束
+///
+/// 參數:
+/// - [message] 描述驗證失敗原因的錯誤訊息
+/// - [cause] 可選的原始錯誤
+/// - [stackTrace] 可選的堆疊追蹤
+///
+/// 拋出時機:
+/// - Model 建構子驗證失敗時
+/// - Use Case 執行前的參數驗證失敗時
+/// - Repository 方法接收到無效資料時
+///
+/// 範例:
+/// ```dart
+/// // 在 Device model 中驗證電量範圍
+/// if (batteryLevel < 0 || batteryLevel > 100) {
+///   throw ValidationException('電量必須在 0-100 之間,收到: $batteryLevel');
+/// }
+///
+/// // 在 Use Case 中驗證必填欄位
+/// if (deviceName.trim().isEmpty) {
+///   throw ValidationException('設備名稱不可為空');
+/// }
+/// ```
+final class ValidationException extends DomainException {
+  const ValidationException(super.message, {super.cause, super.stackTrace});
 }
