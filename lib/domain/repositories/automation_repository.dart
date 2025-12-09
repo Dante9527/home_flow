@@ -1,27 +1,23 @@
 /// 自動化資料儲存庫介面
 ///
-/// 定義自動化排程的資料存取抽象層,包含查詢、排程、取消等操作。
-///
+/// 定義自動化排程的資料存取抽象層,包含查詢、排程、取消等操作
 library;
 
 import '../models/automation.dart';
 
-/// 自動化規則資料儲存庫介面,定義自動化規則的管理與排程契約。
-///
-/// 此介面遵循 Repository Pattern,管理自動化規則的儲存、排程與取消。
-/// 自動化規則通常涉及複雜的時間計算和後台任務排程,實作層需要整合
-/// 排程服務 (如 cron job、background tasks)。
+/// 自動化規則資料儲存庫介面,定義自動化規則的管理與排程契約
 ///
 /// 所有方法可能拋出:
+/// - [ConflictException] 當規則時間衝突或 ID 重複時
+/// - [ConnectivityException] 當網路連線失敗或 API 無法回應時
 /// - [NotFoundException] 當指定的自動化規則不存在時
-/// - [ValidationException] 當規則定義無效時
-/// - [ConnectivityException] 當網路連線失敗時
+/// - [ValidationException] 當規則定義無效或格式錯誤時
 abstract class AutomationRepository {
   /// 取得所有自動化規則清單。
   ///
-  /// 從資料來源取得所有已定義的自動化規則,包含觸發條件、動作與啟用狀態。
+  /// 從資料來源取得所有已定義的自動化規則,包含觸發條件、動作與啟用狀態
   ///
-  /// 返回包含所有自動化規則的列表。若無任何規則則返回空列表。
+  /// 返回包含所有自動化規則的列表。若無任何規則則返回空列表
   ///
   /// 拋出:
   /// - [ConnectivityException] 當 API 請求失敗時
@@ -51,9 +47,9 @@ abstract class AutomationRepository {
   /// 返回儲存後的自動化規則物件 (可能包含伺服器生成的 ID 或時間戳)。
   ///
   /// 拋出:
-  /// - [ValidationException] 當規則定義無效時 (如缺少觸發器或動作)
   /// - [ConflictException] 當規則與現有規則時間衝突時
   /// - [ConnectivityException] 當儲存或排程失敗時
+  /// - [ValidationException] 當規則定義無效時 (如缺少觸發器或動作)
   ///
   /// 範例:
   /// ```dart
@@ -78,8 +74,8 @@ abstract class AutomationRepository {
   /// 無返回值,操作成功時靜默完成。
   ///
   /// 拋出:
-  /// - [NotFoundException] 當自動化規則不存在時
   /// - [ConnectivityException] 當取消操作失敗時
+  /// - [NotFoundException] 當自動化規則不存在時
   ///
   /// 範例:
   /// ```dart

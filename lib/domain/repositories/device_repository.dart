@@ -1,26 +1,22 @@
 /// 設備資料儲存庫介面
 ///
-/// 定義智慧設備的資料存取抽象層,包含 CRUD 操作及即時更新 Stream。
-///
+/// 定義智慧設備的資料存取抽象層,包含 CRUD 操作及即時更新 Stream
 library;
 
 import '../models/device.dart';
 
-/// 設備資料儲存庫介面,定義設備資料存取與控制的契約。
-///
-/// 此介面遵循 Repository Pattern,將資料來源的實作細節 (API、MQTT、本地快取)
-/// 從領域邏輯中解耦。實際實作位於 Data 層。
+/// 設備資料儲存庫介面,定義設備資料存取與控制的契約
 ///
 /// 所有方法可能拋出:
-/// - [NotFoundException] 當指定的設備不存在時
 /// - [ConnectivityException] 當網路或 MQTT 連線失敗時
+/// - [NotFoundException] 當指定的設備不存在時
 /// - [ValidationException] 當輸入資料無效時
 abstract class DeviceRepository {
   /// 取得所有設備清單。
   ///
-  /// 從資料來源 (通常是 API) 取得所有設備的最新狀態。
+  /// 從資料來源 (通常是 API) 取得所有設備的最新狀態
   ///
-  /// 返回包含所有設備的列表。若無任何設備則返回空列表。
+  /// 返回包含所有設備的列表。若無任何設備則返回空列表
   ///
   /// 拋出:
   /// - [ConnectivityException] 當 API 請求失敗時
@@ -40,8 +36,8 @@ abstract class DeviceRepository {
   /// 返回指定 ID 的設備物件。
   ///
   /// 拋出:
-  /// - [NotFoundException] 當設備 ID 不存在時
   /// - [ConnectivityException] 當 API 請求失敗時
+  /// - [NotFoundException] 當設備 ID 不存在時
   ///
   /// 範例:
   /// ```dart
@@ -84,7 +80,7 @@ abstract class DeviceRepository {
 
   /// 切換設備的開關狀態。
   ///
-  /// 將設備的 [Device.isOn] 狀態反轉 (開 → 關, 關 → 開)。
+  /// 將設備的 [Device.isOn] 狀態反轉 (開 → 關, 關 → 開)
   ///
   /// 參數:
   /// - [id] 要切換的設備 ID
@@ -92,8 +88,8 @@ abstract class DeviceRepository {
   /// 返回更新後的設備物件。
   ///
   /// 拋出:
-  /// - [NotFoundException] 當設備 ID 不存在時
   /// - [ConnectivityException] 當設備離線或操作失敗時
+  /// - [NotFoundException] 當設備 ID 不存在時
   ///
   /// 範例:
   /// ```dart
@@ -102,20 +98,20 @@ abstract class DeviceRepository {
   /// ```
   Future<Device> toggleDevice(String id);
 
-  /// 更新設備的完整狀態。
+  /// 更新設備的完整狀態
   ///
   /// 使用提供的設備物件更新資料來源中的對應記錄。通常用於更新設備屬性
-  /// (如亮度、溫度設定) 或整合 MQTT 接收的遙測資料。
+  /// (如亮度、溫度設定) 或整合 MQTT 接收的遙測資料
   ///
   /// 參數:
   /// - [device] 包含最新狀態的設備物件
   ///
-  /// 返回更新後的設備物件 (可能包含伺服器端的額外修改)。
+  /// 返回更新後的設備物件 (可能包含伺服器端的額外修改)
   ///
   /// 拋出:
+  /// - [ConnectivityException] 當更新操作失敗時
   /// - [NotFoundException] 當設備不存在時
   /// - [ValidationException] 當設備資料驗證失敗時
-  /// - [ConnectivityException] 當更新操作失敗時
   ///
   /// 範例:
   /// ```dart

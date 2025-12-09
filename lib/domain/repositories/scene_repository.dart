@@ -1,20 +1,18 @@
 /// 場景資料儲存庫介面
 ///
-/// 定義場景的資料存取抽象層,包含查詢、執行、驗證等操作。
-///
+/// 定義場景資料的存取與執行抽象層,支援查詢、執行與驗證等操作。
 library;
 
 import 'package:home_flow/utils/result.dart';
 
 import '../models/scene.dart';
 
-/// 場景資料儲存庫介面,定義場景資料存取與執行的契約。
+/// 場景資料儲存庫介面,定義場景資料存取與執行的契約
 ///
-/// 此介面遵循 Repository Pattern,管理場景定義及其執行邏輯。
-/// 場景執行通常涉及多個設備的順序操作,因此使用 [Result] 型態包裝結果,
-/// 以便優雅地處理部分失敗的情況。
-///
-/// 實際實作位於 Data 層,會呼叫 [DeviceRepository] 執行具體的設備控制。
+/// 所有方法可能拋出:
+/// - [ConnectivityException] 當網路連線失敗或 API 無法回應時
+/// - [NotFoundException] 當指定的場景或設備不存在時
+/// - [ValidationException] 當場景定義驗證失敗或參數格式錯誤時
 abstract class SceneRepository {
   /// 取得所有場景清單。
   ///
