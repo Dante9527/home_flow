@@ -181,6 +181,12 @@ sealed class Result<T> {
   /// error.getOrThrow(); // 拋出例外
   /// ```
   T getOrThrow();
+
+  /// 判斷是否為成功結果。
+  bool get isOk => this is Ok<T>;
+
+  /// 判斷是否為失敗結果。
+  bool get isError => this is Error<T>;
 }
 
 /// 表示包含值的成功 [Result]。
@@ -271,4 +277,74 @@ final class Error<T> extends Result<T> {
 
   @override
   String toString() => 'Result<$T>.error($error)';
+}
+
+/// Result 型態的非同步擴展方法
+///
+/// 提供額外的工具方法,用於處理非同步的 Result 操作,特別是在鏈式呼叫場景中。
+extension ResultAsyncExtension<T> on Result<T> {
+  /// 非同步版本的 fold
+  ///
+  /// 與 [fold] 類似,但支援非同步的處理函數。根據 Result 狀態執行對應的
+  /// 非同步回呼,並等待結果。
+  ///
+  /// 參數:
+  /// - [onOk] 當 Result 為 [Ok] 時執行的非同步回呼
+  /// - [onError] 當 Result 為 [Error] 時執行的非同步回呼
+  ///
+  /// 返回兩個回呼之一的結果。
+  ///
+  /// 範例:
+  /// ```dart
+  /// final result = Result.ok(42);
+  /// final message = await result.foldAsync(
+  ///   onOk: (value) async {
+  ///     await saveToDatabase(value);
+  ///     return '儲存成功: $value';
+  ///   },
+  ///   onError: (error) async {
+  ///     await logError(error);
+  ///     return '錯誤: $error';
+  ///   },
+  /// );
+  /// ```
+  Future<R> foldAsync<R>({
+    required Future<R> Function(T value) onOk,
+    required Future<R> Function(Exception error) onError,
+  }) async {
+    return switch (this) {
+      Ok(:final value) => await onOk(value),
+      Error(:final error) => await onError(error),
+    };
+  }
+
+  /// 將 Result 轉換為另一個可能失敗的 Result
+  ///
+  /// 類似 [map],但轉換函數本身也可能失敗 (返回 Result)。
+  /// 如果原 Result 為 [Error],錯誤會直接傳播,不執行轉換。
+  /// 如果原 Result 為 [Ok],執行轉換並返回新的 Result。
+  ///
+  /// 參數:
+  /// - [transform] 轉換函數,接收值並返回新的 Result
+  ///
+  /// 返回轉換後的 Result。如果原 Result 或轉換失敗,返回相應的 Error。
+  ///
+  /// 範例:
+  /// ```dart
+  /// // 鏈式 Repository 操作
+  /// final userResult = await authRepo.getCurrentUser();
+  /// final devicesResult = await userResult.flatMapAsync(
+  ///   (user) => deviceRepo.getDevicesByUser(user.id),
+  /// );
+  /// // 如果 getCurrentUser 失敗,不會呼叫 getDevicesByUser
+  /// // 如果 getCurrentUser 成功但 getDevicesByUser 失敗,返回後者的錯誤
+  /// ```
+  Future<Result<R>> flatMapAsync<R>(
+    Future<Result<R>> Function(T value) transform,
+  ) async {
+    return switch (this) {
+      Ok(:final value) => await transform(value),
+      Error(:final error) => Result.error(error),
+    };
+  }
 }
