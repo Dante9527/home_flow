@@ -8,6 +8,8 @@
 /// - map/fold/when 等函數式操作
 /// - getOrElse/getOrThrow 輔助方法
 /// - from/fromAsync 工廠的例外捕捉
+/// - foldAsync 非同步操作與例外傳播
+/// - flatMapAsync 鏈式操作與錯誤傳播
 ///
 library;
 
@@ -313,6 +315,148 @@ void main() {
         expect(result, isA<Ok<String>>());
         final ok = result as Ok<String>;
         expect(ok.value, 'hello world');
+      });
+    });
+
+    group('foldAsync', () {
+      test('Ok 情況下應執行 onOk 非同步操作', () async {
+        final result = Result<int>.ok(42);
+
+        final output = await result.foldAsync(
+          onOk: (value) async {
+            await Future.delayed(const Duration(milliseconds: 10));
+            return value * 2;
+          },
+          onError: (error) async => -1,
+        );
+
+        expect(output, 84);
+      });
+
+      test('Error 情況下應執行 onError 非同步操作', () async {
+        final exception = Exception('test error');
+        final result = Result<int>.error(exception);
+
+        final output = await result.foldAsync(
+          onOk: (value) async => value * 2,
+          onError: (error) async {
+            await Future.delayed(const Duration(milliseconds: 10));
+            return -1;
+          },
+        );
+
+        expect(output, -1);
+      });
+
+      test('onOk 拋出異常時應正確傳播', () async {
+        final result = Result<int>.ok(42);
+
+        expect(
+          () => result.foldAsync(
+            onOk: (value) async => throw Exception('測試異常'),
+            onError: (error) async => -1,
+          ),
+          throwsA(isA<Exception>()),
+        );
+      });
+
+      test('onError 拋出異常時應正確傳播', () async {
+        final exception = Exception('test error');
+        final result = Result<int>.error(exception);
+
+        expect(
+          () => result.foldAsync(
+            onOk: (value) async => value * 2,
+            onError: (error) async => throw Exception('處理錯誤時出錯'),
+          ),
+          throwsA(isA<Exception>()),
+        );
+      });
+
+      test('可以回傳不同型別', () async {
+        final result = Result<String>.ok('hello');
+
+        final output = await result.foldAsync<int>(
+          onOk: (value) async {
+            await Future.delayed(Duration.zero);
+            return value.length;
+          },
+          onError: (error) async => -1,
+        );
+
+        expect(output, 5);
+      });
+
+      test('支援複雜的非同步操作', () async {
+        final result = Result<int>.ok(10);
+
+        final output = await result.foldAsync(
+          onOk: (value) async {
+            // 模擬複雜的非同步操作
+            await Future.delayed(const Duration(milliseconds: 10));
+            final doubled = value * 2;
+            await Future.delayed(const Duration(milliseconds: 10));
+            return 'Result: $doubled';
+          },
+          onError: (error) async => 'Error: $error',
+        );
+
+        expect(output, 'Result: 20');
+      });
+    });
+
+    group('flatMapAsync', () {
+      test('Ok 且轉換成功時應回傳轉換後的 Ok', () async {
+        final result = Result<int>.ok(42);
+
+        final output = await result.flatMapAsync(
+          (value) async => Result.ok(value * 2),
+        );
+
+        expect(output, isA<Ok<int>>());
+        final ok = output as Ok<int>;
+        expect(ok.value, 84);
+      });
+
+      test('Ok 但轉換失敗時應回傳轉換的 Error', () async {
+        final result = Result<int>.ok(42);
+        final transformException = Exception('轉換失敗');
+
+        final output = await result.flatMapAsync<int>(
+          (value) async => Result.error(transformException),
+        );
+
+        expect(output, isA<Error<int>>());
+        final error = output as Error<int>;
+        expect(error.error, transformException);
+      });
+
+      test('Error 時應直接傳播錯誤不執行轉換', () async {
+        final originalException = Exception('原始錯誤');
+        final result = Result<int>.error(originalException);
+        var transformCalled = false;
+
+        final output = await result.flatMapAsync((value) async {
+          transformCalled = true;
+          return Result.ok(value * 2);
+        });
+
+        expect(transformCalled, false);
+        expect(output, isA<Error<int>>());
+        final error = output as Error<int>;
+        expect(error.error, originalException);
+      });
+
+      test('可以轉換為不同型別', () async {
+        final result = Result<int>.ok(42);
+
+        final output = await result.flatMapAsync(
+          (value) async => Result.ok('數值: $value'),
+        );
+
+        expect(output, isA<Ok<String>>());
+        final ok = output as Ok<String>;
+        expect(ok.value, '數值: 42');
       });
     });
   });
