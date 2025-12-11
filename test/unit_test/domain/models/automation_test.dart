@@ -9,6 +9,13 @@
 /// - copyWith immutability 與欄位覆蓋
 /// - Condition 模型 (key/expected)
 /// - nextRunAt 計算: 當日/跨日、weekday 篩選、CronTrigger 回傳 null
+/// - 午夜時間觸發 (00:00)
+/// - 接近午夜觸發 (23:59)
+/// - 週末專屬觸發 (weekdays = [6, 7])
+/// - 單一工作日觸發
+/// - 跨月邊界觸發
+/// - 當前時間恰好等於觸發時間
+/// - SensorThresholdTrigger 無法預測執行時間回傳 null
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -25,14 +32,17 @@ void main() {
       );
     });
 
-    test('TimeTrigger weekday 越界無驗證', () {
-      // Freezed 未對 weekday 範圍做 @Assert 驗證
-      // 此測試確認不會拋出異常，但應在業務邏輯層驗證
-      final trigger0 = Trigger.time(timeOfDay: '07:30', weekdays: const [0]);
-      expect(trigger0, isA<TimeTrigger>());
+    test('TimeTrigger weekday 越界應拋出 AssertionError', () {
+      // 現在有 @Assert 驗證 weekdays 範圍 1-7
+      expect(
+        () => Trigger.time(timeOfDay: '07:30', weekdays: const [0]),
+        throwsA(isA<AssertionError>()),
+      );
 
-      final trigger8 = Trigger.time(timeOfDay: '07:30', weekdays: const [8]);
-      expect(trigger8, isA<TimeTrigger>());
+      expect(
+        () => Trigger.time(timeOfDay: '07:30', weekdays: const [8]),
+        throwsA(isA<AssertionError>()),
+      );
     });
 
     test('CronTrigger 空字串應丟 AssertionError', () {
