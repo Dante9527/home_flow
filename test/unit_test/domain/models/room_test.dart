@@ -10,6 +10,9 @@
 /// - copyWith 覆蓋與保留原值
 /// - equality/hashCode 考慮 deviceIds 順序
 /// - toString 包含 id 與設備數量
+/// - 空房間（無設備）的 summary 顯示
+/// - 移除不存在的設備應靜默完成
+/// - 連續操作（新增、移除、再新增）狀態一致性
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,18 +21,18 @@ import 'package:home_flow/domain/models/room.dart';
 
 void main() {
   group('Room', () {
-    // 註: Room 建構子沒有驗證空字串或重複 deviceIds
-    // 這些驗證應在 UI 層或使用時檢查
+    test('空 name 應在建構時拋出 AssertionError', () {
+      expect(() => Room(id: '', name: ''), throwsA(isA<AssertionError>()));
+    });
 
-    test('應允許空 id/name（由 UI 層驗證）', () {
-      // Room 建構子不強制驗證，允許建立空 id/name 的實例
-      final room = Room(id: '', name: '');
-      expect(room.id, isEmpty);
-      expect(room.name, isEmpty);
+    test('空 id 應拋出 AssertionError', () {
+      expect(
+        () => Room(id: '', name: 'Valid Name'),
+        throwsA(isA<AssertionError>()),
+      );
     });
 
     test('初始化時允許重複 deviceIds（由 addDevice 方法檢查）', () {
-      // 建構子不檢查重複，但 addDevice 方法會拋出 ConflictException
       final room = Room(id: 'r1', name: 'Room', deviceIds: const ['d1', 'd1']);
       expect(room.deviceIds, ['d1', 'd1']);
 
@@ -147,10 +150,6 @@ void main() {
       expect(str, contains('name: Room'));
       expect(str, contains('[d1, d2, d3]'));
     });
-
-    // ============================================
-    // 補充測試：邊界情況與功能驗證
-    // ============================================
 
     test('空房間（無設備）應正確顯示 summary', () {
       final emptyRoom = Room(
