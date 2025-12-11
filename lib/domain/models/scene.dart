@@ -84,6 +84,7 @@ abstract class SceneAction with _$SceneAction {
   /// );
   /// ```
   @Assert('deviceId != ""', 'deviceId 不可為空')
+  @Assert('order >= 0', 'order 不可為負')
   @Assert('delayMs >= 0', 'delayMs 不可為負')
   const factory SceneAction({
     required String deviceId,
@@ -143,6 +144,9 @@ abstract class Scene with _$Scene {
   const Scene._();
 
   /// 私有 Freezed factory - 由 [Scene.create] 內部使用。
+  @Assert('id != ""', 'id 不可為空')
+  @Assert('name != ""', 'name 不可為空')
+  @Assert('actions.length != 0', 'actions 不可為空')
   const factory Scene({
     required String id,
     required String name,
