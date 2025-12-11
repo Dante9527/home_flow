@@ -7,21 +7,22 @@
 /// - 離線設備回傳 ConnectivityException
 /// - 在線設備成功切換 isOn 狀態
 /// - Repository 未知錯誤包裝為 ValidationException
-///
+/// - toggleDevice 拋出 DomainException 應直接回傳
+/// - toggleDevice 拋出非預期異常應包裝成 ValidationException
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/device.dart';
 import 'package:home_flow/domain/models/enums.dart';
 import 'package:home_flow/domain/repositories/device_repository.dart';
 import 'package:home_flow/domain/use_cases/toggle_device_use_case.dart';
 import 'package:home_flow/utils/result.dart';
-import 'package:home_flow/domain/exceptions/domain_exception.dart';
 
 void main() {
   group('ToggleDeviceUseCase', () {
     test('getDevice 找不到應回傳 NotFoundException', () async {
-      final repo = FakeDeviceRepository(devices: {});
+      final repo = _FakeDeviceRepository(devices: {});
       final useCase = ToggleDeviceUseCase(repo);
 
       final result = await useCase.execute('missing');
@@ -34,7 +35,7 @@ void main() {
     });
 
     test('離線設備應回傳 ConnectivityException', () async {
-      final repo = FakeDeviceRepository(
+      final repo = _FakeDeviceRepository(
         devices: {
           'd1': Device(
             id: 'd1',
@@ -56,7 +57,7 @@ void main() {
     });
 
     test('在線設備應翻轉 isOn', () async {
-      final repo = FakeDeviceRepository(
+      final repo = _FakeDeviceRepository(
         devices: {
           'd1': Device(
             id: 'd1',
@@ -78,7 +79,7 @@ void main() {
     });
 
     test('資料層丟出未知錯誤應包裝成 ValidationException', () async {
-      final repo = FakeDeviceRepository(
+      final repo = _FakeDeviceRepository(
         devices: {
           'd1': Device(
             id: 'd1',
@@ -98,44 +99,109 @@ void main() {
         onError: (error) => expect(error, isA<ValidationException>()),
       );
     });
+
+    test('toggleDevice 拋出 DomainException 應直接回傳', () async {
+      final repo = _FakeDeviceRepository(
+        devices: {
+          'd1': Device(
+            id: 'd1',
+            name: 'Lamp',
+            type: DeviceType.light,
+            connectionStatus: ConnectionStatus.online,
+          ),
+        },
+        throwDomainException: true,
+      );
+      final useCase = ToggleDeviceUseCase(repo);
+
+      final result = await useCase.execute('d1');
+
+      result.when(
+        onOk: (_) => fail('應該失敗'),
+        onError: (error) => expect(error, isA<ConnectivityException>()),
+      );
+    });
+
+    test('toggleDevice 拋出非預期異常應包裝成 ValidationException', () async {
+      final repo = _FakeDeviceRepository(
+        devices: {
+          'd1': Device(
+            id: 'd1',
+            name: 'Lamp',
+            type: DeviceType.light,
+            connectionStatus: ConnectionStatus.online,
+          ),
+        },
+        throwUnexpectedException: true,
+      );
+      final useCase = ToggleDeviceUseCase(repo);
+
+      final result = await useCase.execute('d1');
+
+      result.when(
+        onOk: (_) => fail('應該失敗'),
+        onError: (error) {
+          expect(error, isA<ValidationException>());
+          expect((error as ValidationException).message, contains('切換設備失敗'));
+        },
+      );
+    });
   });
 }
 
-class FakeDeviceRepository implements DeviceRepository {
-  FakeDeviceRepository({required this.devices, this.throwOnToggle = false});
+class _FakeDeviceRepository implements DeviceRepository {
+  _FakeDeviceRepository({
+    required this.devices,
+    this.throwOnToggle = false,
+    this.throwDomainException = false,
+    this.throwUnexpectedException = false,
+  });
 
   final Map<String, Device> devices;
   final bool throwOnToggle;
+  final bool throwDomainException;
+  final bool throwUnexpectedException;
 
   @override
-  Future<Device> getDevice(String id) async {
+  Future<Result<Device>> getDevice(String id) async {
     final device = devices[id];
     if (device == null) {
-      throw const NotFoundException('not found');
+      return Result.error(const NotFoundException('not found'));
     }
-    return device;
+    return Result.ok(device);
   }
 
   @override
-  Future<List<Device>> getDevices() async => devices.values.toList();
+  Future<Result<List<Device>>> getDevices() async =>
+      Result.ok(devices.values.toList());
 
   @override
   Stream<Device> watchDeviceUpdates() => const Stream.empty();
 
   @override
-  Future<Device> toggleDevice(String id) async {
-    if (throwOnToggle) {
-      throw Exception('toggle failed');
+  Future<Result<Device>> toggleDevice(String id) async {
+    if (throwDomainException) {
+      throw const ConnectivityException('device offline');
     }
-    final device = await getDevice(id);
+    if (throwUnexpectedException) {
+      throw Exception('unexpected error');
+    }
+    if (throwOnToggle) {
+      return Result.error(ValidationException('toggle failed'));
+    }
+    final deviceResult = await getDevice(id);
+    if (deviceResult.isError) {
+      return Result.error((deviceResult as Error).error);
+    }
+    final device = (deviceResult as Ok<Device>).value;
     final toggled = device.toggle();
     devices[id] = toggled;
-    return toggled;
+    return Result.ok(toggled);
   }
 
   @override
-  Future<Device> updateDevice(Device device) async {
+  Future<Result<Device>> updateDevice(Device device) async {
     devices[device.id] = device;
-    return device;
+    return Result.ok(device);
   }
 }

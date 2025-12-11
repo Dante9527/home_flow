@@ -7,7 +7,6 @@
 /// - 重複 ID 拋出 ConflictException
 /// - 成功排程回傳 Automation 並呼叫 repository.schedule
 /// - Repository 未知例外包裝為 ValidationException
-///
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -21,11 +20,11 @@ import 'package:home_flow/utils/result.dart';
 
 void main() {
   group('ScheduleAutomationUseCase', () {
-    late FakeAutomationRepository repository;
+    late _FakeAutomationRepository repository;
     late ScheduleAutomationUseCase useCase;
 
     setUp(() {
-      repository = FakeAutomationRepository();
+      repository = _FakeAutomationRepository();
       useCase = ScheduleAutomationUseCase(
         repository,
         now: () => DateTime(2024, 1, 1, 8, 0),
@@ -104,23 +103,38 @@ void main() {
   });
 }
 
-// 簡單假實作避免依賴 mock 工具。
-class FakeAutomationRepository implements AutomationRepository {
+class _FakeAutomationRepository implements AutomationRepository {
   Automation? lastSaved;
   bool shouldThrow = false;
 
   @override
-  Future<void> cancel(String automationId) async {}
+  Future<Result<List<Automation>>> getAutomations() async => Result.ok([]);
 
   @override
-  Future<List<Automation>> getAutomations() async => [];
+  Future<Result<Automation>> getAutomation(String id) async {
+    throw UnimplementedError('not needed');
+  }
 
   @override
-  Future<Automation> schedule(Automation automation) async {
+  Future<Result<Automation>> createAutomation(Automation automation) async {
     if (shouldThrow) {
       throw Exception('boom');
     }
     lastSaved = automation;
-    return automation;
+    return Result.ok(automation);
+  }
+
+  @override
+  Future<Result<Automation>> updateAutomation(Automation automation) async {
+    if (shouldThrow) {
+      throw Exception('boom');
+    }
+    lastSaved = automation;
+    return Result.ok(automation);
+  }
+
+  @override
+  Future<Result<void>> deleteAutomation(String id) async {
+    return Result.ok(null);
   }
 }

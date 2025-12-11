@@ -8,7 +8,6 @@
 /// - validateScene 回傳錯誤應直接傳遞
 /// - 設備操作拋出 DomainException 應中止執行
 /// - validateScene 未知例外包裝為 ValidationException
-///
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -170,6 +169,38 @@ void main() {
         onError: (error) => expect(error, isA<ValidationException>()),
       );
     });
+
+    test('setLevel 動作拋出 DomainException 應中止執行', () async {
+      final deviceRepo = _FakeDeviceRepository(
+        devices: {
+          'd1': Device(id: 'd1', name: 'Light', type: DeviceType.light),
+        },
+        throwOnUpdate: true,
+      );
+      final sceneRepo = _FakeSceneRepository(
+        Result.ok(
+          Scene(
+            id: 's1',
+            name: 'Scene',
+            actions: [
+              SceneAction(
+                deviceId: 'd1',
+                command: CommandType.setLevel,
+                payload: const {'brightness': 80},
+              ),
+            ],
+          ),
+        ),
+      );
+      final useCase = ExecuteSceneUseCase(deviceRepo, sceneRepo);
+
+      final result = await useCase.execute('s1');
+
+      result.when(
+        onOk: (_) => fail('應該失敗'),
+        onError: (error) => expect(error, isA<ConnectivityException>()),
+      );
+    });
   });
 }
 
@@ -197,57 +228,79 @@ class _FakeSceneRepository implements SceneRepository {
       throw UnimplementedError('not needed');
 
   @override
-  Future<List<Scene>> getScenes() => throw UnimplementedError('not needed');
-
-  Future<Scene> getScene(String sceneId) =>
+  Future<Result<List<Scene>>> getScenes() =>
       throw UnimplementedError('not needed');
 
-  Future<void> saveScene(Scene scene) => throw UnimplementedError('not needed');
+  @override
+  Future<Result<Scene>> getScene(String id) =>
+      throw UnimplementedError('not needed');
 
-  Future<void> deleteScene(String sceneId) =>
+  @override
+  Future<Result<Scene>> createScene(Scene scene) =>
+      throw UnimplementedError('not needed');
+
+  @override
+  Future<Result<Scene>> updateScene(Scene scene) =>
+      throw UnimplementedError('not needed');
+
+  @override
+  Future<Result<void>> deleteScene(String id) =>
       throw UnimplementedError('not needed');
 }
 
 class _FakeDeviceRepository implements DeviceRepository {
-  _FakeDeviceRepository({required this.devices, this.throwOnToggle = false});
+  _FakeDeviceRepository({
+    required this.devices,
+    this.throwOnToggle = false,
+    this.throwOnUpdate = false,
+  });
 
   final Map<String, Device> devices;
   final bool throwOnToggle;
+  final bool throwOnUpdate;
 
   final List<String> toggledIds = [];
   final List<Device> updatedDevices = [];
 
   @override
-  Future<Device> getDevice(String id) async {
+  Future<Result<Device>> getDevice(String id) async {
     final device = devices[id];
     if (device == null) {
-      throw const NotFoundException('not found');
+      return Result.error(const NotFoundException('not found'));
     }
-    return device;
+    return Result.ok(device);
   }
 
   @override
-  Future<List<Device>> getDevices() async => devices.values.toList();
+  Future<Result<List<Device>>> getDevices() async =>
+      Result.ok(devices.values.toList());
 
   @override
   Stream<Device> watchDeviceUpdates() => const Stream.empty();
 
   @override
-  Future<Device> toggleDevice(String id) async {
+  Future<Result<Device>> toggleDevice(String id) async {
     if (throwOnToggle) {
-      throw const ConflictException('toggle failed');
+      return Result.error(const ConflictException('toggle failed'));
     }
-    final device = await getDevice(id);
+    final deviceResult = await getDevice(id);
+    if (deviceResult.isError) {
+      return Result.error((deviceResult as Error).error);
+    }
+    final device = (deviceResult as Ok<Device>).value;
     final toggled = device.toggle();
     devices[id] = toggled;
     toggledIds.add(id);
-    return toggled;
+    return Result.ok(toggled);
   }
 
   @override
-  Future<Device> updateDevice(Device device) async {
+  Future<Result<Device>> updateDevice(Device device) async {
+    if (throwOnUpdate) {
+      throw const ConnectivityException('update failed');
+    }
     devices[device.id] = device;
     updatedDevices.add(device);
-    return device;
+    return Result.ok(device);
   }
 }

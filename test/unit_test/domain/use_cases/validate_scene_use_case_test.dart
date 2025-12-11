@@ -6,7 +6,6 @@
 /// - 成功驗證回傳 Scene 實例
 /// - Repository 拋出 DomainException 轉為 Result.error
 /// - 未知例外包裝為 ValidationException
-///
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -78,7 +77,8 @@ class _FakeSceneRepository implements SceneRepository {
       throw UnimplementedError('not needed');
 
   @override
-  Future<List<Scene>> getScenes() => throw UnimplementedError('not needed');
+  Future<Result<List<Scene>>> getScenes() =>
+      throw UnimplementedError('not needed');
 
   @override
   Future<Result<Scene>> validateScene(String sceneId) async {
@@ -88,11 +88,19 @@ class _FakeSceneRepository implements SceneRepository {
     return result!;
   }
 
-  Future<Scene> getScene(String sceneId) =>
+  @override
+  Future<Result<Scene>> getScene(String id) =>
       throw UnimplementedError('not needed');
 
-  Future<void> saveScene(Scene scene) => throw UnimplementedError('not needed');
+  @override
+  Future<Result<Scene>> createScene(Scene scene) =>
+      throw UnimplementedError('not needed');
 
-  Future<void> deleteScene(String sceneId) =>
+  @override
+  Future<Result<Scene>> updateScene(Scene scene) =>
+      throw UnimplementedError('not needed');
+
+  @override
+  Future<Result<void>> deleteScene(String id) =>
       throw UnimplementedError('not needed');
 }

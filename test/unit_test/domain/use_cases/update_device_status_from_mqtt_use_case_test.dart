@@ -6,7 +6,8 @@
 /// - MQTT payload 合併至設備 properties
 /// - 設備不存在回傳 NotFoundException
 /// - 更新過程未知例外包裝為 ValidationException
-///
+/// - updateDevice 拋出 DomainException 應直接回傳
+/// - updateDevice 拋出非預期異常應包裝成 ValidationException
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:home_flow/domain/models/device.dart';
 import 'package:home_flow/domain/models/enums.dart';
 import 'package:home_flow/domain/repositories/device_repository.dart';
 import 'package:home_flow/domain/use_cases/update_device_status_from_mqtt_use_case.dart';
+import 'package:home_flow/utils/result.dart';
 
 void main() {
   group('UpdateDeviceStatusFromMqttUseCase', () {
@@ -61,42 +63,89 @@ void main() {
         onError: (error) => expect(error, isA<ValidationException>()),
       );
     });
+
+    test('updateDevice 拋出 DomainException 應直接回傳', () async {
+      final repo = _FakeDeviceRepository(
+        devices: {'d1': Device(id: 'd1', name: 'Lamp', type: DeviceType.light)},
+        throwDomainException: true,
+      );
+      final useCase = UpdateDeviceStatusFromMqttUseCase(repo);
+
+      final result = await useCase.execute('d1', const {'brightness': 50});
+
+      result.when(
+        onOk: (_) => fail('應該失敗'),
+        onError: (error) => expect(error, isA<ConnectivityException>()),
+      );
+    });
+
+    test('updateDevice 拋出非預期異常應包裝成 ValidationException', () async {
+      final repo = _FakeDeviceRepository(
+        devices: {'d1': Device(id: 'd1', name: 'Lamp', type: DeviceType.light)},
+        throwUnexpectedException: true,
+      );
+      final useCase = UpdateDeviceStatusFromMqttUseCase(repo);
+
+      final result = await useCase.execute('d1', const {'brightness': 50});
+
+      result.when(
+        onOk: (_) => fail('應該失敗'),
+        onError: (error) {
+          expect(error, isA<ValidationException>());
+          expect((error as ValidationException).message, contains('更新設備狀態失敗'));
+        },
+      );
+    });
   });
 }
 
 class _FakeDeviceRepository implements DeviceRepository {
-  _FakeDeviceRepository({required this.devices, this.throwOnUpdate = false});
+  _FakeDeviceRepository({
+    required this.devices,
+    this.throwOnUpdate = false,
+    this.throwDomainException = false,
+    this.throwUnexpectedException = false,
+  });
 
   final Map<String, Device> devices;
   final bool throwOnUpdate;
+  final bool throwDomainException;
+  final bool throwUnexpectedException;
   final List<Device> updatedDevices = [];
 
   @override
-  Future<Device> getDevice(String id) async {
+  Future<Result<Device>> getDevice(String id) async {
     final device = devices[id];
     if (device == null) {
-      throw const NotFoundException('not found');
+      return Result.error(const NotFoundException('not found'));
     }
-    return device;
+    return Result.ok(device);
   }
 
   @override
-  Future<List<Device>> getDevices() async => devices.values.toList();
+  Future<Result<List<Device>>> getDevices() async =>
+      Result.ok(devices.values.toList());
 
   @override
   Stream<Device> watchDeviceUpdates() => const Stream.empty();
 
   @override
-  Future<Device> toggleDevice(String id) =>
+  Future<Result<Device>> toggleDevice(String id) =>
       throw UnimplementedError('not needed');
 
   @override
-  Future<Device> updateDevice(Device device) async {
+  Future<Result<Device>> updateDevice(Device device) async {
+    if (throwDomainException) {
+      throw const ConnectivityException('network error');
+    }
+    if (throwUnexpectedException) {
+      throw Exception('unexpected error');
+    }
     if (throwOnUpdate) {
-      throw Exception('update failed');
+      return Result.error(ValidationException('update failed'));
     }
     devices[device.id] = device;
     updatedDevices.add(device);
-    return device;
+    return Result.ok(device);
   }
 }
