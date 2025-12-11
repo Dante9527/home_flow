@@ -4,11 +4,15 @@
 ///
 /// ## 測試涵蓋範圍
 /// - toggle 方法回傳新實例並翻轉 isOn
-/// - 屬性驗證 (brightness 0-100, temperature 10-35, batteryLevel 0-100)
+/// - 屬性驗證 (brightness 0-100, temperature 10-35)
 /// - updateProperty 與 mergeTelemetry 更新 properties 與 lastSeen
 /// - equality/hashCode 比較所有欄位與 properties 內容
 /// - toString 包含關鍵欄位資訊
 /// - immutability: 更新操作不改變原實例
+/// - 亮度/溫度邊界值測試 (0, 100, 10, 35)
+/// - mergeTelemetry 保留未更新屬性
+/// - 多重屬性更新驗證（部分無效應拋出異常）
+/// - ConnectionStatus 所有值設定
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -157,10 +161,6 @@ void main() {
       expect(original.properties.containsKey('temperature'), isFalse);
       expect(merged.properties['temperature'], 22);
     });
-
-    // ============================================
-    // 補充測試：邊界值與特殊情況
-    // ============================================
 
     test('亮度為 0 和 100 應該有效（邊界值）', () {
       // 測試最小邊界值 0
