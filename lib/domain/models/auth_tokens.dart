@@ -64,6 +64,8 @@ abstract class AuthTokens with _$AuthTokens {
   /// - [refreshToken] Refresh Token 字串
   /// - [expiresAt] Access Token 過期時間,必須為 UTC 時間
   /// - [tokenType] Token 類型,預設為 "Bearer"
+  @Assert('accessToken != ""', 'accessToken 不可為空')
+  @Assert('refreshToken != ""', 'refreshToken 不可為空')
   const factory AuthTokens({
     required String accessToken,
     required String refreshToken,
