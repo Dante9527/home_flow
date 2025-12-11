@@ -69,6 +69,7 @@ sealed class Trigger with _$Trigger {
     'timeOfDay.length == 5 && timeOfDay.contains(":")',
     'timeOfDay 格式需為 HH:mm',
   )
+  @Assert('weekdays.every((d) => d >= 1 && d <= 7)', 'weekdays 需在 1-7 範圍內')
   factory Trigger.time({
     required String timeOfDay,
     @Default([]) List<int> weekdays,
@@ -135,6 +136,10 @@ sealed class Trigger with _$Trigger {
   /// );
   /// ```
   @Assert('sensorKey != ""', 'sensorKey 不可為空')
+  @Assert(
+    'operator == ">" || operator == "<" || operator == ">=" || operator == "<=" || operator == "=="',
+    'operator 必須為 >, <, >=, <=, == 之一',
+  )
   factory Trigger.sensorThreshold({
     required String sensorKey,
     required String operator,
@@ -162,6 +167,7 @@ abstract class Condition with _$Condition {
   /// 參數:
   /// - [key] 條件鍵名,用於查找對應的狀態值
   /// - [expected] 預期值,當實際值等於此值時條件滿足
+  @Assert('key != ""', 'key 不可為空')
   const factory Condition({required String key, required Object? expected}) =
       _Condition;
 }
