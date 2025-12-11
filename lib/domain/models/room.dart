@@ -44,12 +44,15 @@ abstract class Room with _$Room {
   ///
   /// 參數:
   /// - [id] 房間唯一識別碼
-  /// - [name] 房間名稱
+  /// - [name] 房間名稱 (不可為空字串)
   /// - [deviceIds] 設備 ID 列表,不可包含重複 ID,預設為空列表
   /// - [favorite] 是否為常用房間,預設為 false
   /// - [iconKey] 圖示鍵值,用於 UI 顯示自訂圖示,可選
   /// - [activeCount] 啟用 (isOn = true) 的設備數,預設為 0
   /// - [offlineCount] 離線的設備數,預設為 0
+  ///
+  /// 注意: 此建構子會檢查 name 不為空字串,但不檢查空白字元。
+  /// 若需要更嚴格的驗證（如排除僅空白的名稱）,請在 Repository 層進行額外檢查。
   ///
   /// 範例:
   /// ```dart
@@ -63,6 +66,8 @@ abstract class Room with _$Room {
   ///   offlineCount: 0,
   /// );
   /// ```
+  @Assert('id != ""', 'id 不可為空')
+  @Assert('name != ""', 'name 不可為空')
   const factory Room({
     required String id,
     required String name,
