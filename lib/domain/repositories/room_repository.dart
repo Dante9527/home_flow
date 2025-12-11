@@ -3,6 +3,8 @@
 /// 定義房間資料的存取抽象層,支援查詢及即時更新 Stream。
 library;
 
+import 'package:home_flow/utils/result.dart';
+
 import '../models/room.dart';
 
 /// 房間資料儲存庫介面,定義房間資料存取的契約
@@ -18,19 +20,26 @@ abstract class RoomRepository {
   /// 從資料來源取得所有房間及其關聯的設備 ID 列表。房間資料通常包含
   /// 統計資訊 (如啟用設備數、離線設備數) 供 UI 顯示
   ///
-  /// 返回包含所有房間的列表。若無任何房間則返回空列表
+  /// 返回 [Result]:
+  /// - Success: 包含所有房間的列表。若無任何房間則為空列表
+  /// - Failure: 包含錯誤原因
   ///
-  /// 拋出:
+  /// 失敗情況:
   /// - [ConnectivityException] 當 API 請求失敗時
   ///
   /// 範例:
   /// ```dart
-  /// final rooms = await roomRepository.getRooms();
-  /// for (final room in rooms) {
-  ///   print('${room.name}: ${room.activeCount} 個設備運作中');
-  /// }
+  /// final result = await roomRepository.getRooms();
+  /// result.fold(
+  ///   onOk: (rooms) {
+  ///     for (final room in rooms) {
+  ///       print('${room.name}: ${room.activeCount} 個設備運作中');
+  ///     }
+  ///   },
+  ///   onError: (error) => print('取得房間失敗: $error'),
+  /// );
   /// ```
-  Future<List<Room>> getRooms();
+  Future<Result<List<Room>>> getRooms();
 
   /// 監聽房間清單的即時更新串流
   ///
@@ -67,18 +76,23 @@ abstract class RoomRepository {
   /// 參數:
   /// - [id] 房間唯一識別碼
   ///
-  /// 返回指定 ID 的房間物件
+  /// 返回 [Result]:
+  /// - Success: 指定 ID 的房間物件
+  /// - Failure: 包含錯誤原因
   ///
-  /// 拋出:
+  /// 失敗情況:
   /// - [ConnectivityException] 當 API 請求失敗時
   /// - [NotFoundException] 當房間不存在時
   ///
   /// 範例:
   /// ```dart
-  /// final room = await roomRepository.getRoom('room-001');
-  /// print('${room.name}: ${room.deviceIds.length} 個設備');
+  /// final result = await roomRepository.getRoom('room-001');
+  /// result.when(
+  ///   onOk: (room) => print('${room.name}: ${room.deviceIds.length} 個設備'),
+  ///   onError: (error) => print('取得房間失敗: $error'),
+  /// );
   /// ```
-  Future<Room> getRoom(String id);
+  Future<Result<Room>> getRoom(String id);
 
   /// 新增房間
   ///
@@ -87,9 +101,11 @@ abstract class RoomRepository {
   /// 參數:
   /// - [room] 要新增的房間物件 (ID 可為空,由後端生成)
   ///
-  /// 返回新建立的房間物件 (包含伺服器生成的 ID)。
+  /// 返回 [Result]:
+  /// - Success: 新建立的房間物件 (包含伺服器生成的 ID)
+  /// - Failure: 包含錯誤原因
   ///
-  /// 拋出:
+  /// 失敗情況:
   /// - [ConflictException] 當房間 ID 已存在時 (如果手動指定 ID)
   /// - [ConnectivityException] 當 API 請求失敗時
   /// - [ValidationException] 當房間名稱為空或驗證失敗時
@@ -101,10 +117,13 @@ abstract class RoomRepository {
   ///   name: '主臥室',
   ///   deviceIds: [],
   /// );
-  /// final created = await roomRepository.addRoom(newRoom);
-  /// print('房間已建立: ${created.id}');
+  /// final result = await roomRepository.addRoom(newRoom);
+  /// result.when(
+  ///   onOk: (created) => print('房間已建立: ${created.id}'),
+  ///   onError: (error) => print('建立失敗: $error'),
+  /// );
   /// ```
-  Future<Room> addRoom(Room room);
+  Future<Result<Room>> addRoom(Room room);
 
   /// 更新房間資訊
   ///
@@ -114,9 +133,11 @@ abstract class RoomRepository {
   /// 參數:
   /// - [room] 要更新的房間物件 (必須包含有效的 ID)
   ///
-  /// 返回更新後的房間物件
+  /// 返回 [Result]:
+  /// - Success: 更新後的房間物件
+  /// - Failure: 包含錯誤原因
   ///
-  /// 拋出:
+  /// 失敗情況:
   /// - [ConnectivityException] 當 API 請求失敗時
   /// - [NotFoundException] 當房間不存在時
   /// - [ValidationException] 當房間名稱為空或驗證失敗時
@@ -128,8 +149,12 @@ abstract class RoomRepository {
   ///   favorite: true,
   /// );
   /// final result = await roomRepository.updateRoom(updatedRoom);
+  /// result.when(
+  ///   onOk: (room) => print('房間已更新'),
+  ///   onError: (error) => print('更新失敗: $error'),
+  /// );
   /// ```
-  Future<Room> updateRoom(Room room);
+  Future<Result<Room>> updateRoom(Room room);
 
   /// 刪除房間
   ///
@@ -139,16 +164,21 @@ abstract class RoomRepository {
   /// 參數:
   /// - [id] 要刪除的房間 ID
   ///
-  /// 返回 void (刪除成功不返回資料)
+  /// 返回 [Result]:
+  /// - Success: 刪除成功
+  /// - Failure: 包含錯誤原因
   ///
-  /// 拋出:
+  /// 失敗情況:
   /// - [ConnectivityException] 當 API 請求失敗時
   /// - [NotFoundException] 當房間不存在時
   ///
   /// 範例:
   /// ```dart
-  /// await roomRepository.deleteRoom('room-001');
-  /// print('房間已刪除');
+  /// final result = await roomRepository.deleteRoom('room-001');
+  /// result.when(
+  ///   onOk: (_) => print('房間已刪除'),
+  ///   onError: (error) => print('刪除失敗: $error'),
+  /// );
   /// ```
-  Future<void> deleteRoom(String id);
+  Future<Result<void>> deleteRoom(String id);
 }

@@ -18,19 +18,96 @@ abstract class SceneRepository {
   ///
   /// 從資料來源取得所有已定義的場景,包含場景的動作序列和描述。
   ///
-  /// 返回包含所有場景的列表。若無任何場景則返回空列表。
+  /// 返回 [Result]:
+  /// - Success: 包含所有場景的列表。若無任何場景則為空列表
+  /// - Failure: 包含錯誤原因
   ///
-  /// 拋出:
+  /// 失敗情況:
   /// - [ConnectivityException] 當 API 請求失敗時
   ///
   /// 範例:
   /// ```dart
-  /// final scenes = await sceneRepository.getScenes();
-  /// for (final scene in scenes) {
-  ///   print('${scene.name}: ${scene.actions.length} 個動作');
-  /// }
+  /// final result = await sceneRepository.getScenes();
+  /// result.fold(
+  ///   onOk: (scenes) {
+  ///     for (final scene in scenes) {
+  ///       print('${scene.name}: ${scene.actions.length} 個動作');
+  ///     }
+  ///   },
+  ///   onError: (error) => print('取得場景失敗: $error'),
+  /// );
   /// ```
-  Future<List<Scene>> getScenes();
+  Future<Result<List<Scene>>> getScenes();
+
+  /// 取得指定 ID 的場景
+  ///
+  /// 參數:
+  /// - [id] 場景 ID
+  ///
+  /// 返回:
+  /// - 成功: 場景物件
+  /// - 失敗: NotFoundException (場景不存在)
+  ///
+  /// 範例:
+  /// ```dart
+  /// final result = await sceneRepository.getScene('good-morning');
+  /// result.when(
+  ///   onOk: (scene) => print('場景: ${scene.name}'),
+  ///   onError: (error) => print('取得場景失敗: $error'),
+  /// );
+  /// ```
+  Future<Result<Scene>> getScene(String id);
+
+  /// 建立新場景
+  ///
+  /// 參數:
+  /// - [scene] 要建立的場景 (id 應為新生成的 UUID)
+  ///
+  /// 返回:
+  /// - 成功: 已儲存的場景
+  /// - 失敗: ConflictException (ID 已存在), ValidationException (資料無效)
+  ///
+  /// 範例:
+  /// ```dart
+  /// final newScene = Scene(
+  ///   id: uuid.v4(),
+  ///   name: '離家模式',
+  ///   actions: [/* ... */],
+  /// );
+  /// final result = await sceneRepository.createScene(newScene);
+  /// ```
+  Future<Result<Scene>> createScene(Scene scene);
+
+  /// 更新現有場景
+  ///
+  /// 參數:
+  /// - [scene] 要更新的場景 (id 必須已存在)
+  ///
+  /// 返回:
+  /// - 成功: 更新後的場景
+  /// - 失敗: NotFoundException (場景不存在), ValidationException (資料無效)
+  ///
+  /// 範例:
+  /// ```dart
+  /// final updatedScene = existingScene.copyWith(name: '新名稱');
+  /// final result = await sceneRepository.updateScene(updatedScene);
+  /// ```
+  Future<Result<Scene>> updateScene(Scene scene);
+
+  /// 刪除指定的場景
+  ///
+  /// 參數:
+  /// - [id] 要刪除的場景 ID
+  ///
+  /// 返回:
+  /// - 成功: void
+  /// - 失敗: NotFoundException (場景不存在)
+  ///
+  /// 範例:
+  /// ```dart
+  /// final result = await sceneRepository.deleteScene('old-scene-id');
+  /// ```
+  Future<Result<void>> deleteScene(String id);
 
   /// 執行指定的場景。
   ///
