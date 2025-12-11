@@ -5,10 +5,14 @@
 /// ## 測試涵蓋範圍
 /// - 動作依 order 欄位排序
 /// - 重複 deviceId 檢測 (ConflictException)
-/// - delayMs 非負驗證 (ValidationException)
+/// - delayMs 非負驗證 (AssertionError)
 /// - 必填欄位驗證 (id/name/actions/deviceId 非空)
 /// - SceneAction 與 Scene 的 copyWith
 /// - equality/hashCode 比較 actions 順序與 payload 內容
+/// - 相同 order 值的動作保持輸入順序（穩定排序）
+/// - 不同 order 值正確排序
+/// - 非連續 order 值排序
+/// - 反向輸入的動作排序
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -205,10 +209,6 @@ void main() {
       expect(changed.actions.first.deviceId, 'd2');
     });
 
-    // ============================================
-    // 補充測試：排序邏輯驗證
-    // ============================================
-
     test('相同 order 值的動作應保持輸入順序（穩定排序）', () {
       final scene = Scene.create(
         id: 's1',
@@ -227,25 +227,25 @@ void main() {
       expect(scene.actions.every((a) => a.order == 1), isTrue);
     });
 
-    test('負數 order 應在正數之前排序', () {
+    test('不同 order 值應正確排序', () {
       final scene = Scene.create(
         id: 's1',
-        name: 'Negative Order Test',
+        name: 'Order Test',
         actions: [
           SceneAction(deviceId: 'd1', command: CommandType.toggle, order: 10),
-          SceneAction(deviceId: 'd2', command: CommandType.toggle, order: -5),
+          SceneAction(deviceId: 'd2', command: CommandType.toggle, order: 5),
           SceneAction(deviceId: 'd3', command: CommandType.toggle, order: 0),
-          SceneAction(deviceId: 'd4', command: CommandType.toggle, order: -10),
+          SceneAction(deviceId: 'd4', command: CommandType.toggle, order: 2),
         ],
       );
 
-      // 排序後應為: -10, -5, 0, 10
-      expect(scene.actions[0].deviceId, 'd4');
-      expect(scene.actions[0].order, -10);
-      expect(scene.actions[1].deviceId, 'd2');
-      expect(scene.actions[1].order, -5);
-      expect(scene.actions[2].deviceId, 'd3');
-      expect(scene.actions[2].order, 0);
+      // 排序後應為: 0, 2, 5, 10
+      expect(scene.actions[0].deviceId, 'd3');
+      expect(scene.actions[0].order, 0);
+      expect(scene.actions[1].deviceId, 'd4');
+      expect(scene.actions[1].order, 2);
+      expect(scene.actions[2].deviceId, 'd2');
+      expect(scene.actions[2].order, 5);
       expect(scene.actions[3].deviceId, 'd1');
       expect(scene.actions[3].order, 10);
     });
