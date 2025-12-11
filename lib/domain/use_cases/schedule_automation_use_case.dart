@@ -1,7 +1,6 @@
 /// 排程自動化用例
 ///
-/// 封裝自動化排程的業務邏輯,包含時間驗證、衝突檢查及排程註冊。
-///
+/// 封裝自動化排程的業務邏輯,包含時間驗證、衝突檢查及排程註冊
 library;
 
 import 'package:home_flow/utils/result.dart';
@@ -20,7 +19,7 @@ typedef Now = DateTime Function();
 /// 2. 檢查 ID 衝突 (避免重複的自動化 ID)
 /// 3. 儲存並啟動排程任務
 ///
-/// 支援依賴注入的時間函數 ([Now]),便於單元測試時模擬當前時間。
+/// 支援依賴注入的時間函數 ([Now]),便於單元測試時模擬當前時間
 class ScheduleAutomationUseCase {
   /// 建立 [ScheduleAutomationUseCase] 實例。
   ///
@@ -49,7 +48,7 @@ class ScheduleAutomationUseCase {
   /// 執行自動化規則排程。
   ///
   /// 此方法會驗證規則的有效性,包括檢查下次執行時間是否在未來,
-  /// 以及是否與現有規則的 ID 衝突。驗證通過後,將規則儲存並啟動排程。
+  /// 以及是否與現有規則的 ID 衝突。驗證通過後,將規則儲存並啟動排程
   ///
   /// 參數:
   /// - [automation] 要排程的自動化規則
@@ -101,9 +100,17 @@ class ScheduleAutomationUseCase {
   }) async {
     try {
       _ensureFutureTime(automation);
-      _ensureNoConflict(automation, existing);
-      final saved = await _repository.schedule(automation);
-      return Result.ok(saved);
+
+      // 檢查 ID 是否重複
+      final isDuplicate = existing.any((a) => a.id == automation.id);
+      if (isDuplicate) {
+        throw const ConflictException('自動化 ID 已存在,請使用不同的 ID');
+      }
+
+      // 建立新的自動化
+      final savedResult = await _repository.createAutomation(automation);
+
+      return savedResult;
     } on DomainException catch (e) {
       return Result.error(e);
     } on Exception catch (e) {
@@ -114,7 +121,7 @@ class ScheduleAutomationUseCase {
   /// 驗證自動化規則的下次執行時間是否在未來。
   ///
   /// 使用 [Automation.nextRunAt] 計算下次執行時間,若計算結果為 null
-  /// (表示規則無法產生有效的執行時間) 或時間已過,則拋出 [ValidationException]。
+  /// (表示規則無法產生有效的執行時間) 或時間已過,則拋出 [ValidationException]
   ///
   /// 參數:
   /// - [automation] 要驗證的自動化規則
@@ -125,24 +132,6 @@ class ScheduleAutomationUseCase {
     final next = automation.nextRunAt(_now());
     if (next == null || !next.isAfter(_now())) {
       throw const ValidationException('排程時間已過');
-    }
-  }
-
-  /// 驗證自動化規則的 ID 是否與現有規則衝突。
-  ///
-  /// 檢查新規則的 ID 是否已存在於現有規則列表中。若存在重複,
-  /// 表示嘗試建立 ID 相同的規則,拋出 [ConflictException]。
-  ///
-  /// 參數:
-  /// - [automation] 要驗證的自動化規則
-  /// - [existing] 現有的自動化規則列表
-  ///
-  /// 拋出:
-  /// - [ConflictException] 當 ID 重複時
-  void _ensureNoConflict(Automation automation, List<Automation> existing) {
-    final ids = existing.map((a) => a.id).toSet();
-    if (ids.contains(automation.id)) {
-      throw const ConflictException('自動化 ID 重複');
     }
   }
 }

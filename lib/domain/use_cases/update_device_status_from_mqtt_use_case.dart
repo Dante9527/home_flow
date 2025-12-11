@@ -1,6 +1,6 @@
 /// 從 MQTT 更新設備狀態用例
 ///
-/// 封裝處理 MQTT 遙測資料並更新設備狀態的業務邏輯。
+/// 封裝處理 MQTT 遙測資料並更新設備狀態的業務邏輯
 ///
 library;
 
@@ -78,10 +78,11 @@ class UpdateDeviceStatusFromMqttUseCase {
     Map<String, Object?> payload,
   ) async {
     try {
-      final device = await _repository.getDevice(deviceId);
-      final merged = device.mergeTelemetry(payload);
-      final updated = await _repository.updateDevice(merged);
-      return Result.ok(updated);
+      final deviceResult = await _repository.getDevice(deviceId);
+      return await deviceResult.flatMapAsync((device) async {
+        final merged = device.mergeTelemetry(payload);
+        return _repository.updateDevice(merged);
+      });
     } on DomainException catch (e) {
       return Result.error(e);
     } on Exception catch (e) {

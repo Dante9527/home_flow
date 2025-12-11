@@ -1,14 +1,13 @@
 /// 切換設備狀態用例
 ///
-/// 封裝設備開關切換的業務邏輯,包含離線檢查及錯誤處理。
-///
+/// 封裝設備開關切換的業務邏輯,包含離線檢查及錯誤處理
 library;
 
 import 'package:home_flow/utils/result.dart';
 
 import '../exceptions/domain_exception.dart';
-import '../models/enums.dart';
 import '../models/device.dart';
+import '../models/enums.dart';
 import '../repositories/device_repository.dart';
 
 /// 切換設備開關狀態的業務邏輯用例。
@@ -18,8 +17,6 @@ import '../repositories/device_repository.dart';
 /// 2. 驗證設備連線狀態 (離線設備無法操作)
 /// 3. 執行切換操作 (開 → 關, 關 → 開)
 /// 4. 統一錯誤處理,返回 [Result] 包裝的結果
-///
-/// 使用 [Result] 型態而非直接拋出例外,使呼叫端能更優雅地處理錯誤。
 class ToggleDeviceUseCase {
   /// 建立 [ToggleDeviceUseCase] 實例。
   ///
@@ -31,7 +28,7 @@ class ToggleDeviceUseCase {
 
   /// 執行設備開關切換。
   ///
-  /// 此方法會先檢查設備的連線狀態,只有在線的設備才能被操作。
+  /// 此方法會先檢查設備的連線狀態,只有在線的設備才能被操作
   /// 離線設備會返回 [ConnectivityException] 錯誤。
   ///
   /// 參數:
@@ -68,12 +65,14 @@ class ToggleDeviceUseCase {
   /// ```
   Future<Result<Device>> execute(String deviceId) async {
     try {
-      final device = await _repository.getDevice(deviceId);
-      if (device.connectionStatus == ConnectionStatus.offline) {
-        return Result.error(const ConnectivityException('設備離線，無法切換'));
-      }
-      final updated = await _repository.toggleDevice(deviceId);
-      return Result.ok(updated);
+      final deviceResult = await _repository.getDevice(deviceId);
+
+      return await deviceResult.flatMapAsync((device) async {
+        if (device.connectionStatus == ConnectionStatus.offline) {
+          return Result.error(const ConnectivityException('設備離線，無法切換'));
+        }
+        return _repository.toggleDevice(deviceId);
+      });
     } on DomainException catch (e) {
       return Result.error(e);
     } on Exception catch (e) {

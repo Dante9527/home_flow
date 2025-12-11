@@ -1,7 +1,6 @@
 /// 執行場景用例
 ///
-/// 封裝場景執行的業務邏輯,包含驗證、按順序執行動作、延遲處理及錯誤管理。
-///
+/// 封裝場景執行的業務邏輯,包含驗證、按順序執行動作、延遲處理及錯誤管理
 library;
 
 import 'package:home_flow/utils/result.dart';
@@ -12,7 +11,7 @@ import '../models/scene.dart';
 import '../repositories/device_repository.dart';
 import '../repositories/scene_repository.dart';
 
-/// 執行場景的業務邏輯用例,依序執行場景定義的所有動作。
+/// 執行場景的業務邏輯用例,依序執行場景定義的所有動作
 ///
 /// 此 Use Case 封裝了場景執行的完整流程:
 /// 1. 驗證場景的有效性 (設備存在、支援指令等)
@@ -20,9 +19,9 @@ import '../repositories/scene_repository.dart';
 /// 3. 遵守每個動作的延遲設定 [SceneAction.delayMs]
 /// 4. 任一動作失敗時,立即停止並返回錯誤 (fail-fast 策略)
 ///
-/// 場景執行是原子性的 - 要麼全部成功,要麼在第一個失敗處停止。
+/// 場景執行是原子性的 - 要麼全部成功,要麼在第一個失敗處停止
 class ExecuteSceneUseCase {
-  /// 建立 [ExecuteSceneUseCase] 實例。
+  /// 建立 [ExecuteSceneUseCase] 實例
   ///
   /// 參數:
   /// - [_deviceRepository] 設備資料儲存庫,用於執行設備控制
@@ -34,7 +33,7 @@ class ExecuteSceneUseCase {
 
   /// 執行指定的場景。
   ///
-  /// 此方法會先驗證場景,確保所有引用的設備存在且支援場景要求的指令。
+  /// 此方法會先驗證場景,確保所有引用的設備存在且支援場景要求的指令
   /// 驗證通過後,依序執行場景的每個動作。
   ///
   /// 參數:
@@ -85,14 +84,14 @@ class ExecuteSceneUseCase {
   /// 執行場景的所有動作。
   ///
   /// 此方法按照動作的排序順序 ([SceneAction.order]) 依序執行每個動作,
-  /// 並在動作之間插入指定的延遲 ([SceneAction.delayMs])。
+  /// 並在動作之間插入指定的延遲 ([SceneAction.delayMs])
   ///
   /// 根據 [CommandType] 執行不同的操作:
   /// - [CommandType.toggle]: 切換設備開關狀態
   /// - [CommandType.setLevel]: 設定數值參數 (如亮度),從 payload 讀取 'level' 鍵
   /// - [CommandType.setMode]: 設定模式 (如溫度模式),從 payload 讀取 'mode' 鍵
   ///
-  /// 若任一動作執行失敗,立即返回錯誤,後續動作不會執行。
+  /// 若任一動作執行失敗,立即返回錯誤,後續動作不會執行
   ///
   /// 參數:
   /// - [scene] 已驗證的場景物件
@@ -111,17 +110,31 @@ class ExecuteSceneUseCase {
   Future<Result<void>> _runScene(Scene scene) async {
     for (final action in scene.actions) {
       try {
+        Result<void> actionResult;
+
         switch (action.command) {
           case CommandType.toggle:
-            await _deviceRepository.toggleDevice(action.deviceId);
+            actionResult = await _deviceRepository.toggleDevice(
+              action.deviceId,
+            );
             break;
           case CommandType.setLevel:
           case CommandType.setMode:
-            final device = await _deviceRepository.getDevice(action.deviceId);
-            final updated = device.mergeTelemetry(action.payload);
-            await _deviceRepository.updateDevice(updated);
+            final deviceResult = await _deviceRepository.getDevice(
+              action.deviceId,
+            );
+            actionResult = await deviceResult.flatMapAsync((device) async {
+              final updated = device.mergeTelemetry(action.payload);
+              return _deviceRepository.updateDevice(updated);
+            });
             break;
         }
+
+        // 檢查動作執行結果
+        if (actionResult.isError) {
+          return Result.error((actionResult as Error).error);
+        }
+
         if (action.delayMs > 0) {
           await Future<void>.delayed(Duration(milliseconds: action.delayMs));
         }
