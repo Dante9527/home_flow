@@ -72,6 +72,9 @@ abstract class Device with _$Device {
   ///   batteryLevel: 85,
   /// );
   /// ```
+  @Assert('id != ""', 'id 不可為空')
+  @Assert('name != ""', 'name 不可為空')
+  @Assert('batteryLevel >= 0 && batteryLevel <= 100', '電量範圍 0-100')
   const factory Device({
     required String id,
     required String name,
