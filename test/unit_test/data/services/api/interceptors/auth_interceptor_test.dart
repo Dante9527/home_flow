@@ -1,6 +1,6 @@
 /// AuthInterceptor 測試
 ///
-/// 驗證攔截器在攜帶 token、遇到 401 時刷新，以及 error handling 的行為。
+/// 驗證攔截器在攜帶 token、遇到 401 時刷新，以及 error handling 的行為
 ///
 /// ## 測試涵蓋範圍
 /// - onRequest 會加入 Authorization header 並支援 refresh 共用 future
@@ -283,7 +283,7 @@ void main() {
 
       container = ProviderContainer(
         overrides: [
-          tokenRefreshServiceProvider.overrideWithValue(tokenRefresh),
+          tokenRefreshServiceProvider.overrideWith((_) async => tokenRefresh),
           tokenStorageServiceProvider.overrideWith((_) async => tokenStorage),
           cacheServiceProvider.overrideWith((_) async => cache),
         ],
@@ -429,7 +429,7 @@ void main() {
       final throwingStorage = _ThrowingTokenStorageService(throwOnRead: true);
       container = ProviderContainer(
         overrides: [
-          tokenRefreshServiceProvider.overrideWithValue(tokenRefresh),
+          tokenRefreshServiceProvider.overrideWith((_) async => tokenRefresh),
           tokenStorageServiceProvider.overrideWith(
             (_) async => throwingStorage,
           ),
@@ -494,7 +494,7 @@ void main() {
 
       container = ProviderContainer(
         overrides: [
-          tokenRefreshServiceProvider.overrideWithValue(tokenRefresh),
+          tokenRefreshServiceProvider.overrideWith((_) async => tokenRefresh),
           tokenStorageServiceProvider.overrideWith((_) async => tokenStorage),
           cacheServiceProvider.overrideWith((_) async => cache),
           _authInterceptorProvider.overrideWith(
@@ -585,7 +585,7 @@ void main() {
       final throwingStorage = _ThrowingTokenStorageService(throwOnClear: true);
       container = ProviderContainer(
         overrides: [
-          tokenRefreshServiceProvider.overrideWithValue(tokenRefresh),
+          tokenRefreshServiceProvider.overrideWith((_) async => tokenRefresh),
           tokenStorageServiceProvider.overrideWith(
             (_) async => throwingStorage,
           ),
@@ -640,7 +640,7 @@ void main() {
       tokenRefresh.nextTokens = refreshed;
       container = ProviderContainer(
         overrides: [
-          tokenRefreshServiceProvider.overrideWithValue(tokenRefresh),
+          tokenRefreshServiceProvider.overrideWith((_) async => tokenRefresh),
           tokenStorageServiceProvider.overrideWith((_) async => tokenStorage),
           cacheServiceProvider.overrideWith((_) async => cache),
           _authInterceptorProvider.overrideWith(
@@ -676,7 +676,7 @@ void main() {
       );
       container = ProviderContainer(
         overrides: [
-          tokenRefreshServiceProvider.overrideWithValue(tokenRefresh),
+          tokenRefreshServiceProvider.overrideWith((_) async => tokenRefresh),
           tokenStorageServiceProvider.overrideWith(
             (_) async => throwingStorage,
           ),
