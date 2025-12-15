@@ -4,24 +4,18 @@
 ///
 library;
 
+import '../../utils/validators/id_validator.dart';
+import 'environment_config.dart';
+
 // ============================================
 // Base URL
 // ============================================
 
-/// API Base URL (開發環境)
-const String baseUrlDev = 'https://dev-api.homeflow.app';
-
-/// API Base URL (測試環境)
-const String baseUrlStaging = 'https://staging-api.homeflow.app';
-
-/// API Base URL (生產環境)
-const String baseUrlProd = 'https://api.homeflow.app';
-
 /// 當前使用的 Base URL
 ///
-/// 可根據環境變數或構建配置切換。
-/// 預設使用開發環境 [baseUrlDev]。
-const String baseUrl = baseUrlDev;
+/// 從 [environment_config.dart] 的 [apiBaseUrl] 取得，
+/// 根據當前環境自動選擇對應的 URL。
+String get baseUrl => apiBaseUrl;
 
 /// WebSocket Base URL
 const String wsBaseUrl = 'wss://ws.homeflow.app';
@@ -112,10 +106,7 @@ const String addDevice = '/devices';
 /// // '/devices/light-001'
 /// ```
 String deviceDetailPath(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return '/devices/$deviceId';
 }
 
@@ -129,10 +120,7 @@ String deviceDetailPath(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deviceControlPath(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return '/devices/$deviceId/control';
 }
 
@@ -144,10 +132,7 @@ String deviceControlPath(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deviceStatusPath(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return '/devices/$deviceId/status';
 }
 
@@ -159,10 +144,7 @@ String deviceStatusPath(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deviceHistoryPath(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return '/devices/$deviceId/history';
 }
 
@@ -174,10 +156,7 @@ String deviceHistoryPath(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deleteDevicePath(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return '/devices/$deviceId';
 }
 
@@ -189,10 +168,7 @@ String deleteDevicePath(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String updateDevicePath(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return '/devices/$deviceId';
 }
 
@@ -214,10 +190,7 @@ const String addRoom = '/rooms';
 /// 拋出:
 /// - [ArgumentError] 如果 roomId 為空字串
 String roomDetailPath(String roomId) {
-  if (roomId.isEmpty) {
-    throw ArgumentError('roomId cannot be empty');
-  }
-
+  validateId(roomId, 'roomId');
   return '/rooms/$roomId';
 }
 
@@ -229,10 +202,7 @@ String roomDetailPath(String roomId) {
 /// 拋出:
 /// - [ArgumentError] 如果 roomId 為空字串
 String roomDevicesPath(String roomId) {
-  if (roomId.isEmpty) {
-    throw ArgumentError('roomId cannot be empty');
-  }
-
+  validateId(roomId, 'roomId');
   return '/rooms/$roomId/devices';
 }
 
@@ -244,10 +214,7 @@ String roomDevicesPath(String roomId) {
 /// 拋出:
 /// - [ArgumentError] 如果 roomId 為空字串
 String deleteRoomPath(String roomId) {
-  if (roomId.isEmpty) {
-    throw ArgumentError('roomId cannot be empty');
-  }
-
+  validateId(roomId, 'roomId');
   return '/rooms/$roomId';
 }
 
@@ -259,10 +226,7 @@ String deleteRoomPath(String roomId) {
 /// 拋出:
 /// - [ArgumentError] 如果 roomId 為空字串
 String updateRoomPath(String roomId) {
-  if (roomId.isEmpty) {
-    throw ArgumentError('roomId cannot be empty');
-  }
-
+  validateId(roomId, 'roomId');
   return '/rooms/$roomId';
 }
 
@@ -284,10 +248,7 @@ const String addScene = '/scenes';
 /// 拋出:
 /// - [ArgumentError] 如果 sceneId 為空字串
 String sceneDetailPath(String sceneId) {
-  if (sceneId.isEmpty) {
-    throw ArgumentError('sceneId cannot be empty');
-  }
-
+  validateId(sceneId, 'sceneId');
   return '/scenes/$sceneId';
 }
 
@@ -299,10 +260,7 @@ String sceneDetailPath(String sceneId) {
 /// 拋出:
 /// - [ArgumentError] 如果 sceneId 為空字串
 String executeScenePath(String sceneId) {
-  if (sceneId.isEmpty) {
-    throw ArgumentError('sceneId cannot be empty');
-  }
-
+  validateId(sceneId, 'sceneId');
   return '/scenes/$sceneId/execute';
 }
 
@@ -314,10 +272,7 @@ String executeScenePath(String sceneId) {
 /// 拋出:
 /// - [ArgumentError] 如果 sceneId 為空字串
 String deleteScenePath(String sceneId) {
-  if (sceneId.isEmpty) {
-    throw ArgumentError('sceneId cannot be empty');
-  }
-
+  validateId(sceneId, 'sceneId');
   return '/scenes/$sceneId';
 }
 
@@ -329,10 +284,7 @@ String deleteScenePath(String sceneId) {
 /// 拋出:
 /// - [ArgumentError] 如果 sceneId 為空字串
 String updateScenePath(String sceneId) {
-  if (sceneId.isEmpty) {
-    throw ArgumentError('sceneId cannot be empty');
-  }
-
+  validateId(sceneId, 'sceneId');
   return '/scenes/$sceneId';
 }
 
@@ -354,10 +306,7 @@ const String addAutomation = '/automations';
 /// 拋出:
 /// - [ArgumentError] 如果 automationId 為空字串
 String automationDetailPath(String automationId) {
-  if (automationId.isEmpty) {
-    throw ArgumentError('automationId cannot be empty');
-  }
-
+  validateId(automationId, 'automationId');
   return '/automations/$automationId';
 }
 
@@ -369,10 +318,7 @@ String automationDetailPath(String automationId) {
 /// 拋出:
 /// - [ArgumentError] 如果 automationId 為空字串
 String toggleAutomationPath(String automationId) {
-  if (automationId.isEmpty) {
-    throw ArgumentError('automationId cannot be empty');
-  }
-
+  validateId(automationId, 'automationId');
   return '/automations/$automationId/toggle';
 }
 
@@ -384,10 +330,7 @@ String toggleAutomationPath(String automationId) {
 /// 拋出:
 /// - [ArgumentError] 如果 automationId 為空字串
 String deleteAutomationPath(String automationId) {
-  if (automationId.isEmpty) {
-    throw ArgumentError('automationId cannot be empty');
-  }
-
+  validateId(automationId, 'automationId');
   return '/automations/$automationId';
 }
 
@@ -399,10 +342,7 @@ String deleteAutomationPath(String automationId) {
 /// 拋出:
 /// - [ArgumentError] 如果 automationId 為空字串
 String updateAutomationPath(String automationId) {
-  if (automationId.isEmpty) {
-    throw ArgumentError('automationId cannot be empty');
-  }
-
+  validateId(automationId, 'automationId');
   return '/automations/$automationId';
 }
 
@@ -446,10 +386,7 @@ const String clearAllNotifications = '/notifications/clear-all';
 /// 拋出:
 /// - [ArgumentError] 如果 notificationId 為空字串
 String markNotificationReadPath(String notificationId) {
-  if (notificationId.isEmpty) {
-    throw ArgumentError('notificationId cannot be empty');
-  }
-
+  validateId(notificationId, 'notificationId');
   return '/notifications/$notificationId/read';
 }
 
@@ -461,10 +398,7 @@ String markNotificationReadPath(String notificationId) {
 /// 拋出:
 /// - [ArgumentError] 如果 notificationId 為空字串
 String deleteNotificationPath(String notificationId) {
-  if (notificationId.isEmpty) {
-    throw ArgumentError('notificationId cannot be empty');
-  }
-
+  validateId(notificationId, 'notificationId');
   return '/notifications/$notificationId';
 }
 
