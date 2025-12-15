@@ -1,27 +1,27 @@
 /// API 端點常數與路徑函數測試
 ///
-/// 驗證 Base URL、API 版本與設備/房間/場景/自動化/通知路徑生成邏輯。
+/// 驗證 Base URL、API 版本與設備/房間/場景/自動化/通知路徑生成邏輯
 ///
 /// ## 測試涵蓋範圍
 /// - Base URL、apiVersion 與 fullBaseUrl 的來源
 /// - 設備、房間、場景、自動化的動態路徑組合
 /// - 通知相關路徑與通用路徑片段
 /// - 空字串輸入需拋出 ArgumentError
-///
 library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_flow/config/constants/api_endpoints.dart';
+import 'package:home_flow/config/constants/environment_config.dart';
 
 void main() {
   group('Base URL 與版本', () {
     test('Base URL 與完整路徑定義正確', () {
-      expect(baseUrlDev, 'https://dev-api.homeflow.app');
-      expect(baseUrlStaging, 'https://staging-api.homeflow.app');
-      expect(baseUrlProd, 'https://api.homeflow.app');
-      expect(baseUrl, baseUrlDev);
+      expect(apiBaseUrlDev, 'https://dev-api.homeflow.app');
+      expect(apiBaseUrlStaging, 'https://staging-api.homeflow.app');
+      expect(apiBaseUrlProd, 'https://api.homeflow.app');
+      expect(baseUrl, apiBaseUrlDev);
       expect(apiVersion, '/api/v1');
-      expect(fullBaseUrl, '$baseUrlDev$apiVersion');
+      expect(fullBaseUrl, '$apiBaseUrlDev$apiVersion');
     });
   });
 
