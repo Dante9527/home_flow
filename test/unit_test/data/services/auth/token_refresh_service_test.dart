@@ -226,7 +226,7 @@ void main() {
 
     test('provider 應使用 tokenStorageService 建立預設 Dio 實例', () async {
       await container.read(tokenStorageServiceProvider.future);
-      final service = container.read(tokenRefreshServiceProvider);
+      final service = await container.read(tokenRefreshServiceProvider.future);
 
       expect(service, isA<TokenRefreshService>());
     });
