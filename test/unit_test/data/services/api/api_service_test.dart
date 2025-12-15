@@ -345,6 +345,12 @@ class _FakeCacheService implements CacheService {
   }
 
   @override
+  Future<Result<void>> removeDevice(String id) async {
+    devices.removeWhere((device) => device.id == id);
+    return const Result.ok(null);
+  }
+
+  @override
   Future<Result<List<Room>>> getRooms() async =>
       Result.ok(List.unmodifiable(rooms));
 
