@@ -1,6 +1,6 @@
 /// Providers Smoke Test
 ///
-/// 驗證各主要 Riverpod provider 的初始化與回傳型別是否符合預期。
+/// 驗證各主要 Riverpod provider 的初始化與回傳型別是否符合預期
 ///
 /// ## 測試涵蓋範圍
 /// - cache/token storage providers 能初始化並回傳對應服務
@@ -57,13 +57,12 @@ void main() {
           AsyncData(scene_mocks.MockCacheService()),
         ),
         deviceRepositoryProvider.overrideWith(
-          (_) => scene_mocks.MockDeviceRepository(),
+          (_) async => scene_mocks.MockDeviceRepository(),
         ),
       ],
     );
 
-    await container.read(cacheServiceProvider.future);
-    final repo = container.read(sceneRepositoryProvider);
+    final repo = await container.read(sceneRepositoryProvider.future);
     expect(repo, isA<SceneRepository>());
   });
 
@@ -78,8 +77,7 @@ void main() {
       ],
     );
 
-    await container.read(cacheServiceProvider.future);
-    final repo = container.read(roomRepositoryProvider);
+    final repo = await container.read(roomRepositoryProvider.future);
     expect(repo, isA<RoomRepository>());
   });
 
@@ -94,8 +92,7 @@ void main() {
       ],
     );
 
-    await container.read(cacheServiceProvider.future);
-    final repo = container.read(deviceRepositoryProvider);
+    final repo = await container.read(deviceRepositoryProvider.future);
     expect(repo, isA<DeviceRepository>());
   });
 
@@ -109,8 +106,7 @@ void main() {
       ],
     );
 
-    await container.read(cacheServiceProvider.future);
-    final repo = container.read(automationRepositoryProvider);
+    final repo = await container.read(automationRepositoryProvider.future);
     expect(repo, isA<AutomationRepository>());
   });
 
