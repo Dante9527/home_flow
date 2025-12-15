@@ -1,6 +1,6 @@
 /// ExecuteSceneUseCase 測試
 ///
-/// 驗證場景執行用例的動作順序、延遲處理與錯誤中止。
+/// 驗證場景執行用例的動作順序、延遲處理與錯誤中止
 ///
 /// ## 測試涵蓋範圍
 /// - 依序執行 toggle、setLevel、setMode 動作
@@ -303,4 +303,8 @@ class _FakeDeviceRepository implements DeviceRepository {
     updatedDevices.add(device);
     return Result.ok(device);
   }
+
+  @override
+  Future<Result<void>> deleteDevice(String id) =>
+      throw UnimplementedError('not needed');
 }
