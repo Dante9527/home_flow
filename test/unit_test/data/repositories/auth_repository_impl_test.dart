@@ -450,7 +450,7 @@ void main() {
       await providerContainer.read(tokenStorageServiceProvider.future);
       await providerContainer.read(cacheServiceProvider.future);
 
-      final repo = providerContainer.read(authRepositoryProvider);
+      final repo = await providerContainer.read(authRepositoryProvider.future);
 
       expect(repo, isA<AuthRepositoryImpl>());
     });
