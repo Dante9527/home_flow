@@ -1,6 +1,6 @@
 /// MQTT 主題常數與主題函數測試
 ///
-/// 驗證 mqtt_topics.dart 的 broker 參數、QoS 與各類主題路徑生成。
+/// 驗證 mqtt_topics.dart 的 broker 參數、QoS 與各類主題路徑生成
 ///
 /// ## 測試涵蓋範圍
 /// - Broker 網域與各種連線埠設定
@@ -8,19 +8,19 @@
 /// - 設備主題與動態路徑生成
 /// - 房間/場景、自動化與使用者主題格式
 /// - 系統 heartbeat 與 Will 主題定義
-///
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:home_flow/config/constants/environment_config.dart';
 import 'package:home_flow/config/constants/mqtt_topics.dart';
 
 void main() {
   group('Broker 與連線設定', () {
     test('Broker 地址與埠號符合定義', () {
-      expect(brokerDev, 'mqtt.dev.homeflow.app');
-      expect(brokerStaging, 'mqtt.staging.homeflow.app');
-      expect(brokerProd, 'mqtt.homeflow.app');
-      expect(broker, brokerDev);
+      expect(mqttBrokerDev, 'mqtt.dev.homeflow.app');
+      expect(mqttBrokerStaging, 'mqtt.staging.homeflow.app');
+      expect(mqttBrokerProd, 'mqtt.homeflow.app');
+      expect(broker, mqttBrokerDev);
       expect(port, 1883);
       expect(wsPort, 9001);
       expect(securePort, 8883);
@@ -96,7 +96,7 @@ void main() {
     test('系統主題定義正確', () {
       expect(systemHealth, 'system/health');
       expect(systemAlerts, 'system/alerts');
-      expect(systemLogs, 'system/logs');
+      expect(systemLogsTopic, 'system/logs');
       expect(systemBroadcast, 'system/broadcast');
       expect(globalNotifications, 'notifications/global');
     });
