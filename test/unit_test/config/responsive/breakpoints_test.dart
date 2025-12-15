@@ -1,13 +1,12 @@
 /// 斷點常數配置測試
 ///
-/// 驗證 breakpoints.dart 中的斷點、觸控目標與內容寬度設定。
+/// 驗證 breakpoints.dart 中的斷點、觸控目標與內容寬度設定
 ///
 /// ## 測試涵蓋範圍
 /// - 標準斷點值與對應裝置寬度
 /// - 特殊裝置與橫向/縱向斷點檢查
 /// - 觸控目標尺寸與內容最大寬度常數
 /// - 斷點遞增順序與手機/平板/桌面集合涵蓋
-///
 library;
 
 import 'dart:math';
@@ -50,14 +49,14 @@ void main() {
       expect(tablet10inch, equals(810));
       expect(tablet12inch, equals(1366));
       expect(iPadMini, equals(744));
-      expect(iPadPro, equals(1024));
+      expect(tablet, equals(1024));
     });
 
     test('特殊裝置斷點對應正確的設備', () {
       expect(tablet10inch, equals(screen_sizes.tablet10_1.width));
       expect(tablet12inch, equals(screen_sizes.iPadPro12_9.height));
       expect(iPadMini, equals(screen_sizes.iPadMini.width));
-      expect(iPadPro, equals(screen_sizes.iPadPro12_9.width));
+      expect(tablet, equals(screen_sizes.iPadPro12_9.width));
     });
 
     test('10.1 吋平板斷點在合理範圍內', () {
@@ -67,7 +66,6 @@ void main() {
     });
 
     test('iPad 斷點與 tablet 斷點的關係', () {
-      expect(iPadPro, equals(tablet));
       expect(iPadMini, greaterThan(mobile));
       expect(iPadMini, lessThan(tablet));
     });
