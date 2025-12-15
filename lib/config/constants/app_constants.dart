@@ -4,6 +4,8 @@
 ///
 library;
 
+// 注意: temperature_constants.dart 的導出已移至 constants.dart
+
 // ============================================
 // 應用資訊
 // ============================================
@@ -54,15 +56,10 @@ const Duration refreshInterval = Duration(seconds: 5);
 /// 預設 3 次,超過後將停止重試。
 const int maxRetryAttempts = 3;
 
-/// 防抖延遲時間
+/// 問候語更新間隔
 ///
-/// 預設 500 毫秒,用於防止短時間內重複觸發。
-const Duration debounceDelay = Duration(milliseconds: 500);
-
-/// 節流延遲時間
-///
-/// 預設 300 毫秒,用於限制觸發頻率。
-const Duration throttleDelay = Duration(milliseconds: 300);
+/// 預設 1 分鐘,用於首頁問候語的定時更新。
+const Duration greetingUpdateInterval = Duration(minutes: 1);
 
 // ============================================
 // 快取相關常數
@@ -87,89 +84,6 @@ const int maxImageCacheCount = 100;
 ///
 /// 預設 20 MB (20,971,520 bytes),圖片快取的最大儲存空間。
 const int maxImageCacheSize = 20 * 1024 * 1024;
-
-// ============================================
-// UI 相關常數
-// ============================================
-
-/// 卡片圓角半徑
-///
-/// 預設 12.0,適用於所有卡片元件。
-const double cardRadius = 12.0;
-
-/// 按鈕圓角半徑
-///
-/// 預設 8.0,適用於所有按鈕元件。
-const double buttonRadius = 8.0;
-
-/// Dialog 圓角半徑
-///
-/// 預設 16.0,適用於對話框。
-const double dialogRadius = 16.0;
-
-/// BottomSheet 圓角半徑
-///
-/// 預設 16.0,適用於底部彈出面板。
-const double bottomSheetRadius = 16.0;
-
-/// 標準間距
-///
-/// 預設 16.0,最常用的元件間距。
-const double standardPadding = 16.0;
-
-/// 小間距
-///
-/// 預設 8.0,用於較緊湊的佈局。
-const double smallPadding = 8.0;
-
-/// 大間距
-///
-/// 預設 24.0,用於需要更多空白的佈局。
-const double largePadding = 24.0;
-
-/// 列表項目高度
-///
-/// 預設 72.0,標準列表項目的高度。
-const double listItemHeight = 72.0;
-
-/// 小列表項目高度
-///
-/// 預設 56.0,較小的列表項目高度。
-const double smallListItemHeight = 56.0;
-
-/// AppBar 高度
-///
-/// 預設 56.0,符合 Material Design 規範。
-const double appBarHeight = 56.0;
-
-/// BottomNavigationBar 高度
-///
-/// 預設 80.0,包含圖示和文字的底部導航列。
-const double bottomNavBarHeight = 80.0;
-
-// ============================================
-// 動畫相關常數
-// ============================================
-
-/// 標準動畫時長
-///
-/// 預設 300 毫秒,適用於大多數動畫效果。
-const Duration animationDuration = Duration(milliseconds: 300);
-
-/// 快速動畫時長
-///
-/// 預設 150 毫秒,適用於快速回饋動畫。
-const Duration fastAnimationDuration = Duration(milliseconds: 150);
-
-/// 慢速動畫時長
-///
-/// 預設 500 毫秒,適用於需要強調的動畫。
-const Duration slowAnimationDuration = Duration(milliseconds: 500);
-
-/// 頁面轉場動畫時長
-///
-/// 預設 350 毫秒,適用於頁面切換動畫。
-const Duration pageTransitionDuration = Duration(milliseconds: 350);
 
 // ============================================
 // 分頁相關常數
@@ -228,61 +142,62 @@ const String passwordRegex =
 // ============================================
 // 設備控制相關常數
 // ============================================
+// 注意: 溫度相關常數已移至 temperature_constants.dart
+// 注意: 光源常數（亮度、色溫）已移至 lighting_constants.dart
+// 注意: 環境感測器閾值（CO2）已移至 sensor_thresholds.dart
 
-/// 預設溫度
-///
-/// 預設 24.0°C,舒適的室溫。
-const double defaultTemperature = 24.0;
+// ============================================
+// 電池電量閾值
+// ============================================
 
-/// 最低溫度
+/// 電池滿電狀態 (%)
 ///
-/// 預設 16.0°C,空調最低溫度。
-const double minTemperature = 16.0;
+/// 100% 表示電池完全充滿。
+const int batteryLevelFull = 100;
 
-/// 最高溫度
+/// 電池高電量閾值 (%)
 ///
-/// 預設 30.0°C,空調最高溫度。
-const double maxTemperature = 30.0;
+/// 高於此值顯示綠色。
+const int batteryLevelHigh = 50;
 
-/// 溫度調整間隔
+/// 電池低電量閾值 (%)
 ///
-/// 預設 0.5°C,每次調整的溫度增量。
-const double temperatureStep = 0.5;
+/// 低於此值顯示紅色警告。
+const int batteryLevelLow = 20;
 
-/// 預設亮度百分比
-///
-/// 預設 100%,最亮狀態。
-const int defaultBrightness = 100;
+// 注意: 快速溫度預設已移至 temperature_constants.dart
 
-/// 最低亮度百分比
-///
-/// 預設 0%,完全關閉。
-const int minBrightness = 0;
+// ============================================
+// 場景相關常數
+// ============================================
 
-/// 最高亮度百分比
+/// 場景動作預設延遲 (毫秒)
 ///
-/// 預設 100%,最亮狀態。
-const int maxBrightness = 100;
+/// 預設為 0，表示動作之間無延遲。
+const int defaultSceneActionDelayMs = 0;
 
-/// 亮度調整間隔
-///
-/// 預設 10%,每次調整的亮度增量。
-const int brightnessStep = 10;
+// ============================================
+// 相機相關常數
+// ============================================
 
-/// 色溫最低值
+/// 相機預設儲存空間 (GB)
 ///
-/// 預設 2700K,暖白光。
-const int minColorTemperature = 2700;
+/// 用於顯示假資料時的預設儲存空間大小。
+const int defaultCameraStorageGB = 64;
 
-/// 色溫最高值
-///
-/// 預設 6500K,冷白光。
-const int maxColorTemperature = 6500;
+// ============================================
+// 感測器相關常數
+// ============================================
 
-/// 色溫調整間隔
+/// 歷史資料點數
 ///
-/// 預設 100K,每次調整的色溫增量。
-const int colorTemperatureStep = 100;
+/// 預設 24 點，用於 24 小時趨勢圖表。
+const int historicalDataPointCount = 24;
+
+/// 感測器隨機波動係數
+///
+/// 用於生成假資料時的隨機波動範圍。
+const double sensorRandomFactor = 0.5;
 
 // ============================================
 // 儲存 Key
@@ -414,3 +329,72 @@ const bool enableCache = true;
 ///
 /// 設為 `true` 時允許應用在離線狀態下運行。
 const bool enableOfflineMode = true;
+
+// ============================================
+// 自動化 UI 相關常數
+// ============================================
+
+/// 自動化詳情頁 Header 漸層透明度
+///
+/// 預設 0.7,控制背景漸層的透明度層級。
+const double automationHeaderGradientOpacity = 0.7;
+
+// ============================================
+// 自動化業務邏輯常數
+// ============================================
+
+/// 星期名稱數組
+///
+/// 索引 1-7 對應週一到週日,索引 0 為空字串。
+/// 符合 [DateTime.weekday] 的標準定義。
+const List<String> weekdayNames = ['', '一', '二', '三', '四', '五', '六', '日'];
+
+/// 工作日索引列表
+///
+/// 週一到週五,用於判斷是否為工作日。
+const List<int> workdayIndexes = [1, 2, 3, 4, 5];
+
+/// 週末索引列表
+///
+/// 週六和週日,用於判斷是否為週末。
+const List<int> weekendIndexes = [6, 7];
+
+/// 全週索引列表
+///
+/// 週一到週日的完整週期。
+const List<int> fullWeekIndexes = [1, 2, 3, 4, 5, 6, 7];
+
+/// 預設觸發器運算子
+///
+/// 預設 '>',用於感測器閾值比較。
+const String defaultTriggerOperator = '>';
+
+/// 預設感測器閾值
+///
+/// 預設 '0',用於感測器觸發器的初始值。
+const String defaultSensorThreshold = '0';
+
+// 注意: 亮度預設值已移至 lighting_constants.dart
+
+// ============================================
+// 場景動作延遲常數
+// ============================================
+
+/// 場景動作最大延遲時間（毫秒）
+///
+/// 預設 60000ms (60 秒)，限制單一動作的最大延遲。
+const int maxSceneActionDelayMs = 60000;
+
+// ============================================
+// 時間相關常數 (擴充)
+// ============================================
+
+/// 快取清理天數
+///
+/// 預設 90 天，超過此時間的資料將被清理。
+const int cacheCleanupDays = 90;
+
+/// 每日小時數
+///
+/// 用於時間計算的常數。
+const int hoursPerDay = 24;
