@@ -1,18 +1,17 @@
-/// 字體樣式常數測試
+/// Typography Token 測試
 ///
-/// 驗證 app_typography.dart 的字體家族與各級文字樣式設定。
+/// 驗證 typography_tokens.dart 的字體家族與各級文字樣式設定
 ///
 /// ## 測試涵蓋範圍
 /// - 字體家族與基礎 TextTheme
 /// - 標題、內文、標籤與特殊樣式的尺寸與權重
 /// - 數值與數位顯示樣式的字距與行高
 /// - 字重、間距與顏色的一致性
-///
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:home_flow/config/themes/app_typography.dart';
+import 'package:home_flow/config/tokens/typography_tokens.dart';
 
 void main() {
   void expectTextStyle(
