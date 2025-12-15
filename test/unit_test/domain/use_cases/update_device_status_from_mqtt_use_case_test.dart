@@ -1,6 +1,6 @@
 /// UpdateDeviceStatusFromMqttUseCase 測試
 ///
-/// 驗證從 MQTT 更新設備狀態用例的 payload 合併與錯誤處理。
+/// 驗證從 MQTT 更新設備狀態用例的 payload 合併與錯誤處理
 ///
 /// ## 測試涵蓋範圍
 /// - MQTT payload 合併至設備 properties
@@ -148,4 +148,8 @@ class _FakeDeviceRepository implements DeviceRepository {
     updatedDevices.add(device);
     return Result.ok(device);
   }
+
+  @override
+  Future<Result<void>> deleteDevice(String id) =>
+      throw UnimplementedError('not needed');
 }
