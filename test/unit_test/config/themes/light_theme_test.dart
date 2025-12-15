@@ -1,21 +1,20 @@
 /// 淺色主題配置測試
 ///
-/// 驗證 getLightTheme() 產生的 ThemeData 是否符合設計要求。
+/// 驗證 getLightTheme() 產生的 ThemeData 是否符合設計要求
 ///
 /// ## 測試涵蓋範圍
 /// - Material3 淺色模式與字體家族設定
 /// - ColorScheme 主色/背景/容器/文字顏色映射
 /// - AppBar、FAB、Scaffold 及 Navigation 元件的配色
 /// - Switch、Slider 等控制元件的狀態顏色
-///
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:home_flow/config/themes/app_colors.dart';
-import 'package:home_flow/config/themes/app_typography.dart';
 import 'package:home_flow/config/themes/light_theme.dart';
+import 'package:home_flow/config/tokens/color_tokens.dart';
+import 'package:home_flow/config/tokens/typography_tokens.dart';
 
 void main() {
   group('淺色主題', () {
