@@ -1,6 +1,6 @@
 /// ToggleDeviceUseCase 測試
 ///
-/// 驗證設備切換用例的業務邏輯與錯誤處理。
+/// 驗證設備切換用例的業務邏輯與錯誤處理
 ///
 /// ## 測試涵蓋範圍
 /// - 設備查詢失敗回傳 NotFoundException
@@ -204,4 +204,8 @@ class _FakeDeviceRepository implements DeviceRepository {
     devices[device.id] = device;
     return Result.ok(device);
   }
+
+  @override
+  Future<Result<void>> deleteDevice(String id) =>
+      throw UnimplementedError('not needed');
 }
