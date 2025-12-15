@@ -1,16 +1,15 @@
 /// 色彩工具函數測試
 ///
-/// 測試 color_utils.dart 中的色彩轉換和映射函數。
+/// 測試 color_utils.dart 中的色彩轉換和映射函數
 ///
 /// ## 測試涵蓋範圍
 /// - 溫度區間對應的顏色映射與異常檢查
 /// - 亮度百分比的顏色分段與範圍驗證
 /// - 設備狀態顏色的映射與邊界條件
-///
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:home_flow/config/themes/app_colors.dart';
+import 'package:home_flow/config/tokens/color_tokens.dart';
 import 'package:home_flow/utils/ui/color_utils.dart';
 
 void main() {
