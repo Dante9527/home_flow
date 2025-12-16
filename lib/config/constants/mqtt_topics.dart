@@ -1,29 +1,24 @@
 /// MQTT 主題配置
 ///
-/// 定義所有 MQTT 主題常數和主題處理工具函數。
+/// 定義所有 MQTT 主題常數和主題處理工具函數
 ///
 /// MQTT 支援兩種通配符:
 /// - `+` 匹配單層主題 (例如: `devices/+/status` 匹配 `devices/light-001/status`)
 /// - `#` 匹配多層主題 (例如: `devices/#` 匹配 `devices/light-001/status`)
 library;
 
+import '../../utils/validators/id_validator.dart';
+import 'environment_config.dart';
+
 // ============================================
 // Broker 配置
 // ============================================
 
-/// MQTT Broker 地址 (開發環境)
-const String brokerDev = 'mqtt.dev.homeflow.app';
-
-/// MQTT Broker 地址 (測試環境)
-const String brokerStaging = 'mqtt.staging.homeflow.app';
-
-/// MQTT Broker 地址 (生產環境)
-const String brokerProd = 'mqtt.homeflow.app';
-
 /// 當前使用的 Broker 地址
 ///
-/// 可根據環境變數或構建配置切換。
-const String broker = brokerDev;
+/// 從 [environment_config.dart] 的 [mqttBroker] 取得，
+/// 根據當前環境自動選擇對應的 Broker
+String get broker => mqttBroker;
 
 /// MQTT 標準埠號
 const int port = 1883;
@@ -40,17 +35,17 @@ const int securePort = 8883;
 
 /// QoS 0 - 最多一次 (At most once)
 ///
-/// 訊息傳遞不保證,可能會遺失。
+/// 訊息傳遞不保證,可能會遺失
 const int qosAtMostOnce = 0;
 
 /// QoS 1 - 至少一次 (At least once)
 ///
-/// 訊息至少會傳遞一次,但可能重複。
+/// 訊息至少會傳遞一次,但可能重複
 const int qosAtLeastOnce = 1;
 
 /// QoS 2 - 恰好一次 (Exactly once)
 ///
-/// 訊息恰好傳遞一次,不會遺失或重複。
+/// 訊息恰好傳遞一次,不會遺失或重複
 const int qosExactlyOnce = 2;
 
 // ============================================
@@ -86,7 +81,7 @@ const String deviceError = 'devices/+/error';
 /// 參數:
 /// - [deviceId] 設備 ID,不可為空
 ///
-/// 返回格式為 `devices/{deviceId}/command` 的主題。
+/// 返回格式為 `devices/{deviceId}/command` 的主題
 ///
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
@@ -97,10 +92,7 @@ const String deviceError = 'devices/+/error';
 /// // 'devices/light-001/command'
 /// ```
 String deviceCommandTopic(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return 'devices/$deviceId/command';
 }
 
@@ -112,10 +104,7 @@ String deviceCommandTopic(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deviceConfigTopic(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return 'devices/$deviceId/config';
 }
 
@@ -127,10 +116,7 @@ String deviceConfigTopic(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deviceFirmwareUpdateTopic(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return 'devices/$deviceId/firmware';
 }
 
@@ -142,10 +128,7 @@ String deviceFirmwareUpdateTopic(String deviceId) {
 /// 拋出:
 /// - [ArgumentError] 如果 deviceId 為空字串
 String deviceStatusTopic(String deviceId) {
-  if (deviceId.isEmpty) {
-    throw ArgumentError('deviceId cannot be empty');
-  }
-
+  validateId(deviceId, 'deviceId');
   return 'devices/$deviceId/status';
 }
 
@@ -173,10 +156,7 @@ const String roomStatus = 'rooms/+/status';
 /// 拋出:
 /// - [ArgumentError] 如果 roomId 為空字串
 String roomControlTopic(String roomId) {
-  if (roomId.isEmpty) {
-    throw ArgumentError('roomId cannot be empty');
-  }
-
+  validateId(roomId, 'roomId');
   return 'rooms/$roomId/control';
 }
 
@@ -188,10 +168,7 @@ String roomControlTopic(String roomId) {
 /// 拋出:
 /// - [ArgumentError] 如果 roomId 為空字串
 String roomTelemetryTopic(String roomId) {
-  if (roomId.isEmpty) {
-    throw ArgumentError('roomId cannot be empty');
-  }
-
+  validateId(roomId, 'roomId');
   return 'rooms/$roomId/telemetry';
 }
 
@@ -213,10 +190,7 @@ const String sceneStatus = 'scenes/+/status';
 /// 拋出:
 /// - [ArgumentError] 如果 sceneId 為空字串
 String sceneExecuteTopic(String sceneId) {
-  if (sceneId.isEmpty) {
-    throw ArgumentError('sceneId cannot be empty');
-  }
-
+  validateId(sceneId, 'sceneId');
   return 'scenes/$sceneId/execute';
 }
 
@@ -247,10 +221,7 @@ const String automationStatus = 'automation/+/status';
 /// 拋出:
 /// - [ArgumentError] 如果 automationId 為空字串
 String automationControlTopic(String automationId) {
-  if (automationId.isEmpty) {
-    throw ArgumentError('automationId cannot be empty');
-  }
-
+  validateId(automationId, 'automationId');
   return 'automation/$automationId/control';
 }
 
@@ -265,7 +236,7 @@ const String systemHealth = 'system/health';
 const String systemAlerts = 'system/alerts';
 
 /// 系統日誌主題 (訂閱)
-const String systemLogs = 'system/logs';
+const String systemLogsTopic = 'system/logs';
 
 /// 系統廣播主題 (訂閱)
 const String systemBroadcast = 'system/broadcast';
@@ -285,10 +256,7 @@ const String globalNotifications = 'notifications/global';
 /// 拋出:
 /// - [ArgumentError] 如果 userId 為空字串
 String userNotificationsTopic(String userId) {
-  if (userId.isEmpty) {
-    throw ArgumentError('userId cannot be empty');
-  }
-
+  validateId(userId, 'userId');
   return 'notifications/$userId';
 }
 
@@ -304,10 +272,7 @@ String userNotificationsTopic(String userId) {
 /// 拋出:
 /// - [ArgumentError] 如果 userId 為空字串
 String userStatusTopic(String userId) {
-  if (userId.isEmpty) {
-    throw ArgumentError('userId cannot be empty');
-  }
-
+  validateId(userId, 'userId');
   return 'users/$userId/status';
 }
 
@@ -319,10 +284,7 @@ String userStatusTopic(String userId) {
 /// 拋出:
 /// - [ArgumentError] 如果 userId 為空字串
 String userCommandTopic(String userId) {
-  if (userId.isEmpty) {
-    throw ArgumentError('userId cannot be empty');
-  }
-
+  validateId(userId, 'userId');
   return 'users/$userId/command';
 }
 
@@ -341,9 +303,6 @@ const String willTopic = 'clients/will';
 /// 拋出:
 /// - [ArgumentError] 如果 clientId 為空字串
 String clientWillTopic(String clientId) {
-  if (clientId.isEmpty) {
-    throw ArgumentError('clientId cannot be empty');
-  }
-
+  validateId(clientId, 'clientId');
   return 'clients/will/$clientId';
 }
