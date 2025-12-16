@@ -1,6 +1,6 @@
 /// 設備判斷工具函數
 ///
-/// 提供設備類型判斷、響應式佈局工具函數。
+/// 提供設備類型判斷、響應式佈局工具函數
 library;
 
 import 'dart:math';
@@ -150,8 +150,8 @@ bool isiPadMini(BuildContext context) {
 /// 返回 `true` 如果是 iPad Pro,否則 `false`。
 bool isiPadPro(BuildContext context) {
   final size = MediaQuery.of(context).size;
-  // iPad Pro 12.9" 通常為 1024px x 1366px
-  return (size.width >= iPadPro - 20 && size.width <= iPadPro + 20) &&
+  // iPad Pro 12.9" 通常為 1024px x 1366px (使用 tablet 常數，值相同)
+  return (size.width >= tablet - 20 && size.width <= tablet + 20) &&
       (size.height >= tablet12inch - 20 && size.height <= tablet12inch + 20);
 }
 
