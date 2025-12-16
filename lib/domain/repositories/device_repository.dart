@@ -143,4 +143,30 @@ abstract class DeviceRepository {
   /// );
   /// ```
   Future<Result<Device>> updateDevice(Device device);
+
+  /// 刪除設備
+  ///
+  /// 從系統中移除指定的設備
+  ///
+  /// 參數:
+  /// - [id] 設備的唯一識別碼
+  ///
+  /// 返回 [Result]:
+  /// - Success: 刪除成功
+  /// - Failure: 包含錯誤原因
+  ///
+  /// 失敗情況:
+  /// - [ConnectivityException] 當 API 請求失敗時
+  /// - [NotFoundException] 當設備 ID 不存在時
+  /// - [ValidationException] 當設備 ID 無效時
+  ///
+  /// 範例:
+  /// ```dart
+  /// final result = await deviceRepository.deleteDevice('device-123');
+  /// result.when(
+  ///   onOk: (_) => print('設備已刪除'),
+  ///   onError: (error) => print('刪除失敗: $error'),
+  /// );
+  /// ```
+  Future<Result<void>> deleteDevice(String id);
 }
