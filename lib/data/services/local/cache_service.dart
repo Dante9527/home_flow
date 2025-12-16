@@ -197,6 +197,27 @@ class CacheService {
     );
   }
 
+  /// 從快取中移除設備
+  ///
+  /// 從快取的設備列表中移除指定 ID 的設備。
+  ///
+  /// 參數:
+  /// - [id] 要移除的設備 ID
+  ///
+  /// 返回:
+  /// - [Result.ok] 當移除成功時
+  /// - [Result.error] 當移除失敗時
+  Future<Result<void>> removeDevice(String id) async {
+    final devicesResult = await getDevices();
+    return devicesResult.foldAsync(
+      onOk: (devices) async {
+        devices.removeWhere((device) => device.id == id);
+        return saveDevices(devices);
+      },
+      onError: (error) async => Result.error(error),
+    );
+  }
+
   // ================== Rooms ==================
 
   /// 獲取快取的房間列表
