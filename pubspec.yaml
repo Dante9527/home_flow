@@ -56,7 +56,9 @@ dependencies:
 
   # 本地儲存
   hive_flutter: ^1.1.0
-  sqflite_common_ffi: ^2.3.3
+  sqflite: ^2.4.1  # 行動平台 (Android/iOS)
+  sqflite_common: ^2.5.4  # 共用 API 介面
+  sqflite_common_ffi: ^2.4.0  # 桌面平台 (Windows/Linux/macOS)
   path: ^1.9.0
   shared_preferences: ^2.3.3
 
