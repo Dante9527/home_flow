@@ -25,12 +25,15 @@ part 'auth_repository_impl.g.dart';
 ///
 /// 提供 AuthRepository 實作實例
 @riverpod
-AuthRepository authRepository(Ref ref) {
+Future<AuthRepository> authRepository(Ref ref) async {
+  final tokenStorage = await ref.watch(tokenStorageServiceProvider.future);
+  final cache = await ref.watch(cacheServiceProvider.future);
+  final tokenRefresh = await ref.watch(tokenRefreshServiceProvider.future);
   return AuthRepositoryImpl(
     ref.watch(apiServiceProvider),
-    ref.watch(tokenStorageServiceProvider).requireValue,
-    ref.watch(cacheServiceProvider).requireValue,
-    ref.watch(tokenRefreshServiceProvider),
+    tokenStorage,
+    cache,
+    tokenRefresh,
   );
 }
 
