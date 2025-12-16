@@ -2,6 +2,12 @@
 ///
 /// 驗證 SQLite 儲存服務的資料讀寫、解析失敗處理與 DB 未初始化情境
 ///
+/// ## 測試環境
+/// - 測試在桌面環境執行，使用 sqflite_common_ffi
+/// - SqliteService 內部根據平台自動選擇 SQLite 實作：
+///   - 桌面 (Windows/Linux/macOS): sqflite_common_ffi
+///   - 行動 (Android/iOS): sqflite
+///
 /// ## 測試涵蓋範圍
 /// - init 成功初始化與失敗處理
 /// - save/get 各類資料 (devices, rooms, scenes, automations, user)
