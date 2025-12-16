@@ -1,0 +1,913 @@
+{
+  "@@locale": "zh_TW",
+  "@@last_modified": "2025-12-13",
+
+  "appName": "HomeFlow",
+  "ok": "確定",
+  "cancel": "取消",
+  "save": "儲存",
+  "delete": "刪除",
+  "edit": "編輯",
+  "add": "新增",
+  "close": "關閉",
+  "retry": "重試",
+  "loading": "載入中...",
+  "error": "錯誤",
+  "success": "成功",
+  "warning": "警告",
+  "info": "資訊",
+  "noData": "沒有資料",
+  "noInternet": "無網際網路連線",
+  "tryAgain": "重新嘗試",
+  "confirm": "確認",
+  "backToHome": "返回首頁",
+  "settingsMenu": "設定",
+
+  "navHome": "首頁",
+  "navScenes": "場景",
+  "navAutomations": "自動化",
+  "navAnalytics": "分析",
+  "navSettings": "設定",
+
+  "homeTitle": "首頁",
+  "homeWelcomeMorning": "早安",
+  "homeWelcomeAfternoon": "午安",
+  "homeWelcomeEvening": "晚安",
+  "homeWelcomeMessage": "歡迎使用智慧家居控制中心",
+  "homeDeviceCount": "{count} 個設備",
+  "@homeDeviceCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeActiveDevices": "啟用的設備",
+  "homeOfflineDevices": "離線設備",
+  "homeOnlineDevices": "線上設備",
+  "homeQuickControl": "快速控制",
+  "homeRoomSummary": "房間總覽",
+  "homeDeviceSummary": "設備摘要",
+  "homeRecentActivity": "最近活動",
+  "homeNoActivity": "沒有最近的活動",
+  "homeLoadingError": "載入首頁失敗",
+  "homeFetching": "正在獲取資料...",
+  "homeRefresh": "重新整理",
+  "homeLastUpdated": "最後更新於 {time}",
+  "@homeLastUpdated": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+
+  "deviceTitle": "設備",
+  "deviceBrightness": "亮度",
+  "deviceTemperature": "溫度",
+  "deviceMode": "模式",
+  "devicePower": "電源",
+  "deviceStatus": "狀態",
+  "deviceOnline": "線上",
+  "deviceOffline": "離線",
+  "deviceError": "錯誤",
+  "deviceOn": "開啟",
+  "deviceOff": "關閉",
+  "deviceControl": "控制",
+  "deviceSettings": "設定",
+  "deviceInfo": "資訊",
+  "deviceType": "設備類型",
+  "deviceName": "名稱",
+  "deviceRoom": "房間",
+  "deviceLastSeen": "最後見到於 {time}",
+  "@deviceLastSeen": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "deviceBattery": "電池",
+  "deviceSignal": "信號強度",
+  "deviceToggle": "切換",
+  "deviceToggleFailed": "切換設備失敗",
+  "deviceToggleSuccess": "設備已切換",
+  "deviceUpdateFailed": "更新失敗",
+  "deviceUpdateSuccess": "更新成功",
+  "deviceConnecting": "正在連接...",
+  "deviceDisconnecting": "正在斷開...",
+  "deviceWarning": "警告",
+  "deviceDelete": "刪除設備",
+  "deviceDeleteConfirm": "確定要刪除此設備嗎？",
+  "deviceRetryConnection": "重新連接",
+  "deviceNotFound": "找不到設備",
+  "deviceBatteryLow": "電池電量低",
+
+  "deviceTypeLightBulb": "燈泡",
+  "deviceTypeThermostat": "溫控器",
+  "deviceTypeSensor": "感測器",
+  "deviceTypeCamera": "攝影機",
+  "deviceTypePlug": "智慧插座",
+
+  "lightBrightness": "亮度",
+  "lightColor": "顏色",
+  "lightColorTemperature": "色溫",
+  "lightWarm": "溫暖",
+  "lightCold": "冷色",
+  "lightScene": "場景",
+  "lightOn": "開啟",
+  "lightOff": "關閉",
+  "lightToggle": "切換",
+  "lightRgbMode": "RGB 模式",
+
+  "thermostatTemperature": "溫度",
+  "thermostatTargetTemperature": "目標溫度",
+  "thermostatMode": "模式",
+  "thermostatModeHeat": "加熱",
+  "thermostatModeCool": "冷卻",
+  "thermostatModeAuto": "自動",
+  "thermostatModeOff": "關閉",
+  "thermostatFanMode": "風扇模式",
+  "thermostatFanAuto": "自動",
+  "thermostatFanLow": "低速",
+  "thermostatFanMedium": "中速",
+  "thermostatFanHigh": "高速",
+  "thermostatSchedule": "排程",
+
+  "roomTitle": "房間",
+  "roomDetail": "房間詳情",
+  "roomDevices": "設備",
+  "roomAdd": "新增房間",
+  "roomEdit": "編輯房間",
+  "roomDelete": "刪除房間",
+  "roomDeleteConfirm": "確定要刪除此房間嗎？",
+  "roomName": "房間名稱",
+  "roomDescription": "描述",
+  "roomEmpty": "沒有設備",
+  "roomLoadingError": "載入房間失敗",
+  "roomSaveError": "儲存房間失敗",
+  "roomDeleteError": "刪除房間失敗",
+  "roomNameRequired": "房間名稱為必填項",
+  "roomCreated": "房間已建立",
+
+  "sceneTitle": "場景",
+  "sceneDetail": "場景詳情",
+  "sceneCreate": "建立場景",
+  "sceneEdit": "編輯場景",
+  "sceneDelete": "刪除場景",
+  "sceneDeleteConfirm": "確定要刪除此場景嗎？",
+  "sceneName": "場景名稱",
+  "sceneDescription": "描述",
+  "sceneActions": "動作",
+  "sceneActionsCount": "{count} 個動作",
+  "@sceneActionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "sceneExecute": "執行場景",
+  "sceneExecuting": "正在執行...",
+  "sceneExecuted": "場景已執行",
+  "sceneExecuteFailed": "執行失敗",
+  "sceneAddAction": "新增動作",
+  "sceneEditAction": "編輯動作",
+  "sceneRemoveAction": "移除動作",
+  "sceneActionDevice": "設備",
+  "sceneActionCommand": "指令",
+  "sceneActionDelay": "延遲 (毫秒)",
+  "sceneEmpty": "沒有場景",
+  "sceneLoadingError": "載入場景失敗",
+  "sceneSaveError": "儲存場景失敗",
+  "sceneNameRequired": "場景名稱為必填項",
+  "sceneCreated": "場景已建立",
+
+  "automationTitle": "自動化",
+  "automationDetail": "自動化詳情",
+  "automationCreate": "建立自動化",
+  "automationEdit": "編輯自動化",
+  "automationDelete": "刪除自動化",
+  "automationDeleteConfirm": "確定要刪除此自動化嗎？",
+  "automationName": "名稱",
+  "automationDescription": "描述",
+  "automationEnabled": "啟用",
+  "automationDisabled": "停用",
+  "automationEnable": "啟用",
+  "automationDisable": "停用",
+  "automationTrigger": "觸發條件",
+  "automationCondition": "條件",
+  "automationAction": "動作",
+  "automationTime": "時間",
+  "automationSchedule": "排程",
+  "automationWeekday": "工作日",
+  "automationSensor": "感測器",
+  "automationSensorThreshold": "閾值",
+  "automationAddTrigger": "新增觸發",
+  "automationAddCondition": "新增條件",
+  "automationAddAction": "新增動作",
+  "automationEmpty": "沒有自動化",
+  "automationLoadingError": "載入自動化失敗",
+  "automationSaveError": "儲存自動化失敗",
+  "automationNameRequired": "自動化名稱為必填項",
+  "automationCreated": "自動化已建立",
+  "automationNextRun": "下次執行於 {time}",
+  "@automationNextRun": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+
+  "analyticsTitle": "分析",
+  "analyticsOverview": "概覽",
+  "analyticsEnergy": "能源使用",
+  "analyticsEnergyUsage": "用電量",
+  "analyticsEnergyTrend": "趨勢",
+  "analyticsDeviceUsage": "設備使用",
+  "analyticsDeviceUsageHours": "使用時長",
+  "analyticsTodayUsage": "今日用電",
+  "analyticsWeeklyUsage": "本週用電",
+  "analyticsMonthlyUsage": "本月用電",
+  "analyticsTimeRange": "時間範圍",
+  "analyticsSelectDate": "選擇日期",
+  "analyticsSelectRange": "選擇範圍",
+  "analyticsNoData": "沒有資料",
+  "analyticsLoadingError": "載入分析資料失敗",
+  "analyticsExport": "匯出",
+  "analyticsChart": "圖表",
+  "analyticsList": "清單",
+  "analyticsCost": "成本",
+  "analyticsSavings": "節省",
+
+  "settingsTitle": "設定",
+  "settingsAccount": "帳號",
+  "settingsAppearance": "外觀",
+  "settingsProfile": "帳號資訊",
+  "settingsProfileDescription": "查看您的帳號詳情",
+  "settingsEmail": "Email",
+  "settingsPassword": "密碼",
+  "settingsChangePassword": "修改密碼",
+  "settingsNotifications": "通知",
+  "settingsNotificationEnabled": "啟用通知",
+  "settingsNotificationDescription": "接收來自 HomeFlow 的通知",
+  "settingsNotificationDeviceStatus": "設備狀態變化",
+  "settingsNotificationDeviceAlerts": "設備警報",
+  "settingsNotificationAutomationTriggered": "自動化已觸發",
+  "settingsNotificationAutomationAlerts": "自動化警報",
+  "settingsNotificationSceneExecuted": "場景已執行",
+  "settingsNotificationEnergyAlerts": "能源警報",
+  "settingsTheme": "主題",
+  "settingsThemeLight": "淺色模式",
+  "settingsDark": "深色模式",
+  "settingsAutoTheme": "跟隨系統",
+  "settingsAutoThemeDescription": "自動根據系統設定切換",
+  "settingsThemeLightDescription": "始終使用淺色主題",
+  "settingsThemeDarkDescription": "始終使用深色主題",
+  "settingsLanguage": "語言",
+  "settingsLanguageSystemDefault": "系統預設",
+  "settingsLanguageZhTW": "繁體中文",
+  "settingsLanguageEnUS": "English",
+  "settingsAbout": "關於 HomeFlow",
+  "settingsAboutFeatures": "功能特色:",
+  "settingsAppVersion": "應用程式版本",
+  "settingsLogout": "登出",
+  "settingsLogoutConfirm": "確定要登出嗎？",
+  "settingsFeedback": "意見反饋",
+  "settingsPrivacy": "隱私權政策",
+  "settingsTerms": "使用條款",
+  "settingsClearCache": "清除快取",
+  "settingsClearCacheConfirm": "確定要清除所有快取嗎？",
+  "settingsCacheCleared": "快取已清除",
+
+  "errorNetwork": "網路錯誤，請檢查您的網際網路連線",
+  "errorTimeout": "要求逾時，請重新嘗試",
+  "errorUnauthorized": "未經授權，請重新登入",
+  "errorForbidden": "沒有存取權限",
+  "errorNotFound": "找不到要求的資源",
+  "errorServerError": "伺服器錯誤，請稍後再試",
+  "errorUnknown": "發生未知錯誤",
+  "errorValidation": "驗證失敗",
+  "errorEmailInvalid": "電子郵件格式無效",
+  "errorPasswordTooShort": "密碼太短 (至少 8 個字元)",
+  "errorPasswordMismatch": "密碼不匹配",
+  "errorFieldRequired": "此欄位為必填項",
+  "errorDeviceNotFound": "找不到設備",
+  "errorRoomNotFound": "找不到房間",
+  "errorSceneNotFound": "找不到場景",
+  "errorAutomationNotFound": "找不到自動化",
+  "errorDuplicateName": "名稱已存在",
+  "errorOffline": "設備離線",
+  "errorConnectionLost": "連線已中斷",
+  "errorRetrying": "正在重新連接...",
+  "errorDataNotFound": "找不到資料",
+  "errorPermissionDenied": "權限被拒絕",
+  "errorSomethingWentWrong": "出現問題，請稍後再試",
+  "errorTryAgain": "請重新嘗試",
+
+  "deviceControl": "設備控制",
+  "deviceBrightness": "亮度",
+  "deviceTemperature": "溫度",
+  "deviceMode": "模式",
+  "devicePower": "電源",
+  "deviceStatus": "狀態",
+  "deviceOnline": "在線",
+  "deviceOffline": "離線",
+  "deviceOn": "開啟",
+  "deviceOff": "關閉",
+  "deviceBattery": "電池",
+  "deviceLastUpdate": "最後更新",
+  "deviceRecording": "正在錄影",
+  "deviceStartRecording": "開始錄影",
+  "deviceStopRecording": "停止錄影",
+  "deviceSnapshot": "截圖",
+  "deviceFullscreen": "全螢幕",
+  "deviceResolution": "解析度",
+  "deviceNightVision": "夜視模式",
+  "deviceMotionDetection": "移動偵測",
+  "deviceStorageSpace": "儲存空間",
+  "deviceSettings": "設定",
+  "deviceName": "設備名稱",
+  "deviceType": "設備類型",
+  "deviceConnectionStatus": "連線狀態",
+  "deviceId": "設備 ID",
+
+  "authLogin": "登入",
+  "authRegister": "註冊",
+  "authLogout": "登出",
+  "authUsername": "使用者名稱",
+  "authEmail": "電子郵件",
+  "authPassword": "密碼",
+  "authPasswordConfirm": "確認密碼",
+  "authForgotPassword": "忘記密碼？",
+  "authRememberMe": "記住我",
+  "authLoginFailed": "登入失敗",
+  "authRegisterFailed": "註冊失敗",
+  "authLoggingIn": "正在登入...",
+  "authAlreadyHaveAccount": "已有帳號",
+  "authNoAccount": "沒有帳號",
+  "authCreateOne": "建立帳號",
+
+  "dateToday": "今天",
+  "dateYesterday": "昨天",
+  "dateTomorrow": "明天",
+  "dateJustNow": "剛剛",
+  "dateMinutesAgo": "{minutes} 分鐘前",
+  "@dateMinutesAgo": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "dateHoursAgo": "{hours} 小時前",
+  "@dateHoursAgo": {
+    "placeholders": {
+      "hours": {"type": "int"}
+    }
+  },
+  "dateDaysAgo": "{days} 天前",
+  "@dateDaysAgo": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "dateMonthsAgo": "{months} 個月前",
+  "@dateMonthsAgo": {
+    "placeholders": {
+      "months": {"type": "int"}
+    }
+  },
+  "dateYearsAgo": "{years} 年前",
+  "@dateYearsAgo": {
+    "placeholders": {
+      "years": {"type": "int"}
+    }
+  },
+
+  "settingsAboutTitle": "關於",
+  "settingsAboutDescription": "HomeFlow 是智慧家居控制應用程式，用於管理智慧設備。",
+  "settingsAboutFeatureDeviceControl": "設備控制與監控",
+  "settingsAboutFeatureSceneAutomation": "場景自動化",
+  "settingsAboutFeatureEnergyAnalytics": "能源使用分析",
+  "settingsAboutFeatureRealTimeNotifications": "即時通知",
+
+  "settingsTermsTitle": "服務條款",
+  "settingsTermsServiceDescription": "服務說明",
+  "settingsTermsServiceDescriptionContent": "HomeFlow 提供智慧家居設備控制與管理服務。",
+  "settingsTermsUsageTerms": "使用條款",
+  "settingsTermsUsageTermsContent": "使用者必須遵守相關法律，不得將本服務用於非法目的。",
+  "settingsTermsDisclaimer": "免責聲明",
+  "settingsTermsDisclaimerContent": "本服務依「現況」提供，不提供任何明示或暗示的保證。",
+  "settingsTermsModifications": "條款修改",
+  "settingsTermsModificationsContent": "我們保留隨時修改這些條款的權利。",
+
+  "settingsPrivacyTitle": "隱私權政策",
+  "settingsPrivacyDataCollection": "資料收集",
+  "settingsPrivacyDataCollectionContent": "我們僅收集提供服務所需的資料。",
+  "settingsPrivacyDataUsage": "資料使用",
+  "settingsPrivacyDataUsageContent": "您的資料不會被出售或分享給第三方。",
+  "settingsPrivacyDataSecurity": "資料安全",
+  "settingsPrivacyDataSecurityContent": "我們使用業界標準的安全措施保護您的資料。",
+  "settingsPrivacyUserRights": "用戶權利",
+  "settingsPrivacyUserRightsContent": "您有權要求存取、更正或刪除您的個人資料。",
+
+  "settingsAccountType": "帳號類型",
+  "settingsAccountTypeStandard": "標準用戶",
+  "settingsRegistrationDate": "註冊日期",
+  "settingsLanguageErrorLoading": "載入語言設定失敗: {error}",
+  "@settingsLanguageErrorLoading": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+
+  "sceneListTitle": "場景列表",
+  "sceneEmptyTitle": "沒有場景",
+  "sceneEmptyDescription": "建立場景來自動執行一系列動作",
+  "sceneBasicInfo": "基本資訊",
+  "sceneNameHint": "例如: 早安模式",
+  "sceneDescriptionHint": "場景的簡短描述",
+  "sceneAtLeastOneActionRequired": "請至少新增一個動作",
+  "sceneUpdated": "場景已更新",
+  "sceneSaveFailed": "儲存失敗: {error}",
+  "@sceneSaveFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "sceneCommandToggle": "切換開關",
+  "sceneCommandSetLevel": "設定亮度: {level}%",
+  "@sceneCommandSetLevel": {
+    "placeholders": {
+      "level": {"type": "int"}
+    }
+  },
+  "sceneCommandSetMode": "設定模式: {mode}",
+  "@sceneCommandSetMode": {
+    "placeholders": {
+      "mode": {"type": "String"}
+    }
+  },
+  "sceneExecuteSuccess": "場景執行成功",
+  "sceneDeleteSuccess": "場景已刪除",
+  "sceneDeleteFailed": "刪除失敗",
+  "sceneNotFound": "場景不存在",
+
+  "automationEnableAfterSave": "儲存後立即啟用此自動化",
+  "automationAtLeastOneTrigger": "請至少新增一個觸發器",
+  "automationAtLeastOneAction": "請至少新增一個動作",
+  "automationUpdated": "自動化已更新",
+  "automationSaveFailed": "自動化儲存失敗: {error}",
+  "@automationSaveFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+
+  "automationListTitle": "自動化列表",
+  "automationEmptyTitle": "沒有自動化",
+  "automationEmptyDescription": "設定自動化規則讓設備自動運作",
+  "automationToggleSuccess": "自動化狀態已更新",
+
+  "deviceSettingsTitle": "設備設定",
+  "deviceNameUpdateFailed": "更新設備名稱失敗",
+  "deviceRoomUpdateFailed": "更新房間歸屬失敗",
+  "deviceSettingsName": "設備名稱",
+  "deviceSettingsNameHint": "輸入設備名稱",
+  "deviceSettingsRoom": "房間歸屬",
+  "deviceSettingsRoomUnassigned": "未分配",
+  "deviceSettingsInfo": "設備資訊",
+  "deviceSettingsId": "設備 ID",
+  "deviceSettingsType": "設備類型",
+  "deviceSettingsStatus": "連線狀態",
+  "deviceSettingsBattery": "電池電量",
+  "deviceSettingsLastSeen": "最後更新",
+
+  "deviceCameraRecording": "錄影中",
+  "deviceCameraNotRecording": "未錄影",
+  "deviceCameraSnapshot": "截圖",
+  "deviceCameraFullscreen": "全螢幕",
+  "deviceSensorTemperature": "溫度",
+  "deviceSensorHumidity": "濕度",
+  "deviceSensorMotion": "動作偵測",
+
+  "sensorDataTitle": "即時資料",
+  "sensorTemperature": "溫度",
+  "sensorHumidity": "濕度",
+  "sensorPressure": "氣壓",
+  "sensorMotion": "動態",
+  "sensorDetected": "偵測到",
+  "sensorNone": "無",
+  "sensorLight": "光照",
+  "sensorCO2": "CO2",
+  "sensorNoData": "無感測器資料",
+  "sensorChartTitle": "24 小時趨勢",
+
+  "thermostatCurrent": "目前",
+  "thermostatTarget": "目標溫度",
+  "thermostatEco": "節能",
+  "thermostatComfort": "舒適",
+  "thermostatWarm": "溫暖",
+
+  "plugOn": "開",
+  "plugOff": "關",
+  "plugCurrentPower": "目前功率",
+  "plugTotalEnergy": "累計用電",
+  "plugNoSchedule": "尚未設定排程",
+  "plugScheduleSet": "設定",
+  "plugNextSchedule": "下次排程",
+
+  "lightBrightness": "亮度",
+
+  "cameraLivePreview": "即時預覽",
+  "cameraOffline": "攝影機離線",
+  "cameraPreviewDeveloping": "(預覽功能開發中)",
+  "cameraCheckConnection": "請檢查攝影機連線狀態",
+  "cameraStartRecording": "開始錄影",
+  "cameraStopRecording": "停止錄影",
+  "cameraSnapshot": "截圖",
+  "cameraFullscreen": "全螢幕",
+  "cameraInfo": "攝影機資訊",
+  "cameraResolution": "解析度",
+  "cameraNightVision": "夜視模式",
+  "cameraOn": "開啟",
+  "cameraOff": "關閉",
+  "cameraMotionDetection": "移動偵測",
+  "cameraStorage": "儲存空間",
+
+  "homeRoomsTitle": "房間",
+  "homeDeviceTotal": "總設備",
+  "homeDeviceOnline": "線上",
+  "homeDeviceActive": "啟用中",
+  "homeDeviceShort": "設備",
+  "homeDeviceOnlineShort": "線上",
+  "homeDeviceActiveShort": "啟用",
+
+  "greetingMorning": "早安",
+  "greetingNoon": "午安",
+  "greetingEvening": "晚安",
+
+  "analyticsRefresh": "重新整理",
+  "dateRangeLast7Days": "過去 7 天",
+  "dateRangeLast30Days": "過去 30 天",
+  "dateRangeLast90Days": "過去 90 天",
+  "analyticsEnergyTrendTitle": "能源使用趨勢",
+  "analyticsEnergyUnit": "kWh",
+  "analyticsDeviceUsageTitle": "設備使用統計",
+  "analyticsDeviceUsageSubtitle": "使用次數",
+  "analyticsRoomActivityTitle": "房間活動統計",
+  "analyticsTotalEnergyUsage": "總耗電量",
+  "analyticsDailyAverageUsage": "日均用電",
+  "analyticsMostActiveDevice": "最活躍設備",
+  "analyticsMostActiveRoom": "最活躍房間",
+  "analyticsComparedToPreviousPeriod": " 較上期",
+  "chartNoData": "無資料",
+
+  "roomDetailTitle": "房間詳情",
+  "roomDevices": "設備",
+  "roomDeviceCountPlural": "{count} 個設備",
+  "@roomDeviceCountPlural": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "roomActiveDevices": "啟用中",
+  "roomOfflineDevices": "離線",
+  "roomTotalDevices": "總計",
+  "roomDeviceStatusOnline": "線上",
+  "roomDeviceStatusOffline": "離線",
+  "roomDeviceStatusError": "錯誤",
+  "roomDeviceStatusBrightnessOn": "開啟 · {brightness}%",
+  "@roomDeviceStatusBrightnessOn": {
+    "placeholders": {
+      "brightness": {"type": "int"}
+    }
+  },
+  "roomDeviceStatusOff": "關閉",
+  "roomDeviceStatusTemperature": "{temperature}°C",
+  "@roomDeviceStatusTemperature": {
+    "placeholders": {
+      "temperature": {"type": "int"}
+    }
+  },
+  "roomDeviceStatusRecording": "錄影中",
+  "roomDeviceStatusStandby": "待機",
+  "roomDeviceStatusReading": "讀取中...",
+  "roomEmptyTitle": "此房間尚無設備",
+  "roomEmptyDescription": "您可以從設定中將設備新增到此房間",
+
+  "appSubtitle": "智慧家居控制中心",
+  "loginWelcomeBack": "歡迎回來",
+  "loginSubtitle": "請登入您的帳號",
+  "loginEmailHint": "請輸入您的 Email",
+  "loginPasswordHint": "請輸入您的密碼",
+  "loginPasswordLabel": "密碼",
+  "loginEmailValidationRequired": "請輸入 Email",
+  "loginEmailValidationInvalid": "請輸入有效的 Email 格式",
+  "loginButton": "登入",
+  "loginPasswordValidationRequired": "請輸入密碼",
+  "loginPasswordValidationTooShort": "密碼長度至少 8 個字元",
+  "authErrorInvalidEmail": "請輸入有效的 Email",
+  "authErrorPasswordRequired": "請輸入密碼",
+  "authErrorInvalidCredentials": "Email 或密碼錯誤",
+  "authErrorLoginFailed": "登入失敗,請稍後再試",
+
+  "splashInitializationFailed": "初始化失敗",
+
+  "triggerEditorTitle": "新增觸發器",
+  "triggerEditorTitleEdit": "編輯觸發器",
+  "triggerEditorTypeLabel": "觸發器類型",
+
+  "triggerTypeTime": "時間觸發",
+  "triggerTypeCron": "Cron 表達式",
+  "triggerTypeSensor": "感測器閾值",
+
+  "triggerTimeLabel": "觸發時間",
+  "triggerTimeSelectButton": "選擇",
+  "triggerWeekdayLabel": "重複日期",
+  "triggerWeekdayHint": "若不選擇則為每日觸發",
+  "triggerWeekdayMon": "一",
+  "triggerWeekdayTue": "二",
+  "triggerWeekdayWed": "三",
+  "triggerWeekdayThu": "四",
+  "triggerWeekdayFri": "五",
+  "triggerWeekdaySat": "六",
+  "triggerWeekdaySun": "日",
+  "triggerQuickSelectWorkdays": "工作日",
+  "triggerQuickSelectWeekend": "週末",
+  "triggerQuickSelectEveryDay": "每日",
+
+  "triggerCronLabel": "Cron 表達式",
+  "triggerCronHint": "*/30 * * * *",
+  "triggerCronHelp": "Cron 格式: 分 時 日 月 星期\n範例:\n• */30 * * * * - 每 30 分鐘\n• 0 9 * * 1-5 - 工作日 09:00\n• 0 0 * * * - 每天午夜",
+
+  "triggerSensorSelectLabel": "選擇感測器",
+  "triggerSensorKeyLabel": "感測器屬性",
+  "triggerSensorKeyHint": "temperature, humidity",
+  "triggerSensorOperatorLabel": "比較運算子",
+  "triggerSensorOperatorGt": "大於 (>)",
+  "triggerSensorOperatorLt": "小於 (<)",
+  "triggerSensorOperatorGte": "大於等於 (>=)",
+  "triggerSensorOperatorLte": "小於等於 (<=)",
+  "triggerSensorOperatorEq": "等於 (==)",
+  "triggerSensorThresholdLabel": "閾值",
+
+  "triggerErrorCronRequired": "請輸入 Cron 表達式",
+  "triggerErrorSensorKeyRequired": "請輸入感測器屬性",
+  "triggerErrorThresholdInvalid": "請輸入有效的閾值",
+
+  "commonCancel": "取消",
+  "commonSave": "儲存",
+  "commonAdd": "新增",
+
+  "automationBasicInfoSection": "基本資訊",
+  "automationNameLabel": "自動化名稱",
+  "automationNameHint": "例如: 早安模式",
+  "automationNameRequired": "請輸入自動化名稱",
+  "automationEnabledLabel": "啟用",
+  "automationEnabledSubtitle": "儲存後立即啟用此自動化",
+
+  "automationTriggersSection": "觸發器",
+  "automationAddTriggerButton": "新增觸發器",
+  "automationNoTriggersTitle": "尚無觸發器",
+  "automationEditTooltip": "編輯",
+  "automationDeleteTooltip": "刪除",
+
+  "automationActionsSection": "動作",
+  "automationNoActionsTitle": "尚無動作",
+  "automationAddActionButton": "新增動作",
+
+  "automationTriggersCount": "{count} 個觸發器",
+  "@automationTriggersCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "automationActionsCount": "{count} 個動作",
+  "@automationActionsCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+
+  "automationDetailTitle": "自動化詳情",
+  "automationDetailEditTooltip": "編輯自動化",
+  "automationDetailDeleteTooltip": "刪除自動化",
+  "automationDetailTriggersHeader": "觸發器",
+  "automationDetailConditionsHeader": "條件",
+  "automationDetailActionsHeader": "動作",
+  "automationDetailStatusEnabled": "已啟用",
+  "automationDetailStatusDisabled": "已停用",
+  "automationDetailConditionExpected": "預期值: {value}",
+  "@automationDetailConditionExpected": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+
+  "automationCommandToggle": "切換開關",
+  "automationCommandSetBrightness": "設定亮度: {level}%",
+  "@automationCommandSetBrightness": {
+    "placeholders": {"level": {"type": "int"}}
+  },
+  "automationCommandSetMode": "設定模式: {mode}",
+  "@automationCommandSetMode": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "automationCommandDefaultValue": "N/A",
+
+  "sensorTemperature": "溫度",
+  "sensorHumidity": "濕度",
+  "sensorLightLevel": "光線強度",
+  "sensorMotion": "動作偵測",
+
+  "analytics_tooltip_deviceUsage": "{deviceType}\n{count} 次 ({percentage}%)",
+  "@analytics_tooltip_deviceUsage": {
+    "description": "設備使用圖表的 tooltip 格式",
+    "placeholders": {
+      "deviceType": {"type": "String"},
+      "count": {"type": "int"},
+      "percentage": {"type": "double"}
+    }
+  },
+
+  "analytics_tooltip_energyUsage": "{month}/{day}\n{usage} kWh",
+  "@analytics_tooltip_energyUsage": {
+    "description": "能源使用圖表的 tooltip 格式",
+    "placeholders": {
+      "month": {"type": "int"},
+      "day": {"type": "int"},
+      "usage": {"type": "double"}
+    }
+  },
+
+  "analytics_energyFormat": "{value} kWh",
+  "@analytics_energyFormat": {
+    "description": "能源使用量格式",
+    "placeholders": {
+      "value": {"type": "double"}
+    }
+  },
+
+  "analytics_percentageChange": "{sign}{value}%",
+  "@analytics_percentageChange": {
+    "description": "百分比變化格式",
+    "placeholders": {
+      "sign": {"type": "String"},
+      "value": {"type": "double"}
+    }
+  },
+
+  "analytics_deviceType_light": "燈光",
+  "@analytics_deviceType_light": {
+    "description": "設備類型：燈光"
+  },
+
+  "analytics_deviceType_ac": "空調",
+  "@analytics_deviceType_ac": {
+    "description": "設備類型：空調"
+  },
+
+  "analytics_deviceType_curtain": "窗簾",
+  "@analytics_deviceType_curtain": {
+    "description": "設備類型：窗簾"
+  },
+
+  "analytics_deviceType_socket": "插座",
+  "@analytics_deviceType_socket": {
+    "description": "設備類型：插座"
+  },
+
+  "analytics_deviceType_sensor": "感測器",
+  "@analytics_deviceType_sensor": {
+    "description": "設備類型：感測器"
+  },
+
+  "analytics_room_livingRoom": "客廳",
+  "@analytics_room_livingRoom": {
+    "description": "房間名稱：客廳"
+  },
+
+  "analytics_room_bedroom": "臥室",
+  "@analytics_room_bedroom": {
+    "description": "房間名稱：臥室"
+  },
+
+  "analytics_room_kitchen": "廚房",
+  "@analytics_room_kitchen": {
+    "description": "房間名稱：廚房"
+  },
+
+  "analytics_room_bathroom": "浴室",
+  "@analytics_room_bathroom": {
+    "description": "房間名稱：浴室"
+  },
+
+  "analytics_room_study": "書房",
+  "@analytics_room_study": {
+    "description": "房間名稱：書房"
+  },
+
+  "analytics_dateFormat_monthDay": "M/d",
+  "@analytics_dateFormat_monthDay": {
+    "description": "日期格式：月/日"
+  },
+
+  "sceneBrightnessHint": "亮度值 (0-100)",
+  "@sceneBrightnessHint": {
+    "description": "場景動作編輯器中亮度輸入框的提示文字"
+  },
+
+  "unitMilliseconds": "毫秒",
+  "@unitMilliseconds": {
+    "description": "時間單位：毫秒"
+  },
+
+  "sceneActionDelayHint": "執行此動作後等待的時間",
+  "@sceneActionDelayHint": {
+    "description": "場景動作延遲的說明文字"
+  },
+
+  "cameraRecIndicator": "錄影",
+  "@cameraRecIndicator": {
+    "description": "攝影機錄影指示器文字"
+  },
+
+  "sceneSelectDevice": "選擇設備",
+  "@sceneSelectDevice": {
+    "description": "場景動作編輯器中選擇設備的標籤"
+  },
+
+  "sceneCommandType": "指令類型",
+  "@sceneCommandType": {
+    "description": "場景動作編輯器中指令類型的標籤"
+  },
+
+  "sceneCommandToggleShort": "切換",
+  "@sceneCommandToggleShort": {
+    "description": "場景動作指令：切換（簡短版）"
+  },
+
+  "sceneModeHint": "例如: heat, cool, auto",
+  "@sceneModeHint": {
+    "description": "場景動作編輯器中模式輸入的提示文字"
+  },
+
+  "sceneDeviceIdHint": "輸入設備 ID",
+  "@sceneDeviceIdHint": {
+    "description": "場景動作編輯器中設備 ID 輸入框的提示文字"
+  },
+
+  "sceneDeviceIdRequired": "請輸入設備 ID",
+  "@sceneDeviceIdRequired": {
+    "description": "設備 ID 驗證錯誤訊息"
+  },
+
+  "unitMs": "ms",
+  "@unitMs": {
+    "description": "時間單位：毫秒（英文縮寫）"
+  },
+
+  "sceneDeleteConfirmMessage": "確定要刪除「{name}」嗎？此操作無法復原。",
+  "@sceneDeleteConfirmMessage": {
+    "description": "場景刪除確認訊息",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+
+  "automationTriggerTypeTime": "時間觸發",
+  "automationTriggerTypeCron": "Cron 觸發",
+  "automationTriggerTypeSensor": "感測器觸發",
+
+  "automationWeekdayEveryDay": "每天",
+  "automationWeekdayWorkdays": "工作日",
+  "automationWeekdayWeekend": "週末",
+  "automationWeekdayMonday": "週一",
+  "automationWeekdayTuesday": "週二",
+  "automationWeekdayWednesday": "週三",
+  "automationWeekdayThursday": "週四",
+  "automationWeekdayFriday": "週五",
+  "automationWeekdaySaturday": "週六",
+  "automationWeekdaySunday": "週日",
+
+  "automationConditionsCount": "{count} 個條件",
+  "@automationConditionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "automationNoTrigger": "無觸發器",
+  "automationDeleteConfirmMessage": "確定要刪除「{name}」嗎？此操作無法復原。",
+  "@automationDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "automationCommandSetLevel": "設定亮度: {level}%",
+  "@automationCommandSetLevel": {
+    "placeholders": {
+      "level": {"type": "int"}
+    }
+  },
+  "automationConditionExpectedValue": "預期值: {value}",
+  "@automationConditionExpectedValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "automationSensorTemperature": "溫度",
+  "automationSensorHumidity": "濕度",
+  "automationSensorLightLevel": "光線強度",
+  "automationSensorMotion": "動作偵測",
+  "automationDelayMs": "{ms}ms",
+  "@automationDelayMs": {
+    "placeholders": {
+      "ms": {"type": "int"}
+    }
+  }
+}

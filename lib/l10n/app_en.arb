@@ -1,0 +1,910 @@
+{
+  "@@locale": "en",
+  "@@last_modified": "2025-12-13",
+
+  "appName": "HomeFlow",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "save": "Save",
+  "delete": "Delete",
+  "edit": "Edit",
+  "add": "Add",
+  "close": "Close",
+  "retry": "Retry",
+  "loading": "Loading...",
+  "error": "Error",
+  "success": "Success",
+  "warning": "Warning",
+  "info": "Info",
+  "noData": "No data",
+  "noInternet": "No internet connection",
+  "tryAgain": "Try Again",
+  "confirm": "Confirm",
+  "backToHome": "Back to Home",
+  "settingsMenu": "Settings",
+
+  "navHome": "Home",
+  "navScenes": "Scenes",
+  "navAutomations": "Automations",
+  "navAnalytics": "Analytics",
+  "navSettings": "Settings",
+
+  "homeTitle": "Home",
+  "homeWelcomeMorning": "Good Morning",
+  "homeWelcomeAfternoon": "Good Afternoon",
+  "homeWelcomeEvening": "Good Evening",
+  "homeWelcomeMessage": "Welcome to Smart Home Control Center",
+  "homeDeviceCount": "{count} devices",
+  "@homeDeviceCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeActiveDevices": "Active Devices",
+  "homeOfflineDevices": "Offline Devices",
+  "homeOnlineDevices": "Online Devices",
+  "homeQuickControl": "Quick Control",
+  "homeRoomSummary": "Room Summary",
+  "homeDeviceSummary": "Device Summary",
+  "homeRecentActivity": "Recent Activity",
+  "homeNoActivity": "No recent activity",
+  "homeLoadingError": "Failed to load home",
+  "homeFetching": "Fetching data...",
+  "homeRefresh": "Refresh",
+  "homeLastUpdated": "Last updated at {time}",
+  "@homeLastUpdated": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+
+  "deviceTitle": "Device",
+  "deviceBrightness": "Brightness",
+  "deviceTemperature": "Temperature",
+  "deviceMode": "Mode",
+  "devicePower": "Power",
+  "deviceStatus": "Status",
+  "deviceOnline": "Online",
+  "deviceOffline": "Offline",
+  "deviceError": "Error",
+  "deviceOn": "On",
+  "deviceOff": "Off",
+  "deviceControl": "Control",
+  "deviceSettings": "Settings",
+  "deviceInfo": "Info",
+  "deviceType": "Device Type",
+  "deviceName": "Name",
+  "deviceRoom": "Room",
+  "deviceLastSeen": "Last seen at {time}",
+  "@deviceLastSeen": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "deviceBattery": "Battery",
+  "deviceSignal": "Signal Strength",
+  "deviceToggle": "Toggle",
+  "deviceToggleFailed": "Failed to toggle device",
+  "deviceToggleSuccess": "Device toggled",
+  "deviceUpdateFailed": "Update failed",
+  "deviceUpdateSuccess": "Update successful",
+  "deviceConnecting": "Connecting...",
+  "deviceDisconnecting": "Disconnecting...",
+  "deviceWarning": "Warning",
+  "deviceDelete": "Delete Device",
+  "deviceDeleteConfirm": "Are you sure you want to delete this device?",
+  "deviceRetryConnection": "Retry Connection",
+  "deviceNotFound": "Device not found",
+  "deviceBatteryLow": "Battery low",
+
+  "deviceTypeLightBulb": "Light Bulb",
+  "deviceTypeThermostat": "Thermostat",
+  "deviceTypeSensor": "Sensor",
+  "deviceTypeCamera": "Camera",
+  "deviceTypePlug": "Smart Plug",
+
+  "lightBrightness": "Brightness",
+  "lightColor": "Color",
+  "lightColorTemperature": "Color Temperature",
+  "lightWarm": "Warm",
+  "lightCold": "Cold",
+  "lightScene": "Scene",
+  "lightOn": "On",
+  "lightOff": "Off",
+  "lightToggle": "Toggle",
+  "lightRgbMode": "RGB Mode",
+
+  "thermostatTemperature": "Temperature",
+  "thermostatTargetTemperature": "Target Temperature",
+  "thermostatMode": "Mode",
+  "thermostatModeHeat": "Heat",
+  "thermostatModeCool": "Cool",
+  "thermostatModeAuto": "Auto",
+  "thermostatModeOff": "Off",
+  "thermostatFanMode": "Fan Mode",
+  "thermostatFanAuto": "Auto",
+  "thermostatFanLow": "Low",
+  "thermostatFanMedium": "Medium",
+  "thermostatFanHigh": "High",
+  "thermostatSchedule": "Schedule",
+
+  "roomTitle": "Room",
+  "roomDetail": "Room Details",
+  "roomDevices": "Devices",
+  "roomAdd": "Add Room",
+  "roomEdit": "Edit Room",
+  "roomDelete": "Delete Room",
+  "roomDeleteConfirm": "Are you sure you want to delete this room?",
+  "roomName": "Room Name",
+  "roomDescription": "Description",
+  "roomEmpty": "No devices",
+  "roomLoadingError": "Failed to load room",
+  "roomSaveError": "Failed to save room",
+  "roomDeleteError": "Failed to delete room",
+  "roomNameRequired": "Room name is required",
+  "roomCreated": "Room created",
+
+  "sceneTitle": "Scene",
+  "sceneDetail": "Scene Details",
+  "sceneCreate": "Create Scene",
+  "sceneEdit": "Edit Scene",
+  "sceneDelete": "Delete Scene",
+  "sceneDeleteConfirm": "Are you sure you want to delete this scene?",
+  "sceneName": "Scene Name",
+  "sceneDescription": "Description",
+  "sceneActions": "Actions",
+  "sceneActionsCount": "{count} actions",
+  "@sceneActionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "sceneExecute": "Execute Scene",
+  "sceneExecuting": "Executing...",
+  "sceneExecuted": "Scene executed",
+  "sceneExecuteFailed": "Failed to execute",
+  "sceneAddAction": "Add Action",
+  "sceneEditAction": "Edit Action",
+  "sceneRemoveAction": "Remove Action",
+  "sceneActionDevice": "Device",
+  "sceneActionCommand": "Command",
+  "sceneActionDelay": "Delay (ms)",
+  "sceneEmpty": "No scenes",
+  "sceneLoadingError": "Failed to load scenes",
+  "sceneSaveError": "Failed to save scene",
+  "sceneNameRequired": "Scene name is required",
+  "sceneCreated": "Scene created",
+
+  "automationTitle": "Automation",
+  "automationDetail": "Automation Details",
+  "automationCreate": "Create Automation",
+  "automationEdit": "Edit Automation",
+  "automationDelete": "Delete Automation",
+  "automationDeleteConfirm": "Are you sure you want to delete this automation?",
+  "automationName": "Name",
+  "automationDescription": "Description",
+  "automationEnabled": "Enabled",
+  "automationDisabled": "Disabled",
+  "automationEnable": "Enable",
+  "automationDisable": "Disable",
+  "automationTrigger": "Trigger",
+  "automationCondition": "Condition",
+  "automationAction": "Action",
+  "automationTime": "Time",
+  "automationSchedule": "Schedule",
+  "automationWeekday": "Weekday",
+  "automationSensor": "Sensor",
+  "automationSensorThreshold": "Threshold",
+  "automationAddTrigger": "Add Trigger",
+  "automationAddCondition": "Add Condition",
+  "automationAddAction": "Add Action",
+  "automationEmpty": "No automations",
+  "automationLoadingError": "Failed to load automations",
+  "automationSaveError": "Failed to save automation",
+  "automationNameRequired": "Automation name is required",
+  "automationCreated": "Automation created",
+  "automationNextRun": "Next run at {time}",
+  "@automationNextRun": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+
+  "analyticsTitle": "Analytics",
+  "analyticsOverview": "Overview",
+  "analyticsEnergy": "Energy Usage",
+  "analyticsEnergyUsage": "Power Consumption",
+  "analyticsEnergyTrend": "Trend",
+  "analyticsDeviceUsage": "Device Usage",
+  "analyticsDeviceUsageHours": "Usage Hours",
+  "analyticsTodayUsage": "Today Usage",
+  "analyticsWeeklyUsage": "Weekly Usage",
+  "analyticsMonthlyUsage": "Monthly Usage",
+  "analyticsTimeRange": "Time Range",
+  "analyticsSelectDate": "Select Date",
+  "analyticsSelectRange": "Select Range",
+  "analyticsNoData": "No data",
+  "analyticsLoadingError": "Failed to load analytics",
+  "analyticsExport": "Export",
+  "analyticsChart": "Chart",
+  "analyticsList": "List",
+  "analyticsCost": "Cost",
+  "analyticsSavings": "Savings",
+
+  "settingsTitle": "Settings",
+  "settingsAccount": "Account",
+  "settingsAppearance": "Appearance",
+  "settingsProfile": "Account Information",
+  "settingsProfileDescription": "View your account details",
+  "settingsEmail": "Email",
+  "settingsPassword": "Password",
+  "settingsChangePassword": "Change Password",
+  "settingsNotifications": "Notifications",
+  "settingsNotificationEnabled": "Enable Notifications",
+  "settingsNotificationDescription": "Receive notifications from HomeFlow",
+  "settingsNotificationDeviceStatus": "Device Status Change",
+  "settingsNotificationDeviceAlerts": "Device Alerts",
+  "settingsNotificationAutomationTriggered": "Automation Triggered",
+  "settingsNotificationAutomationAlerts": "Automation Alerts",
+  "settingsNotificationSceneExecuted": "Scene Executed",
+  "settingsNotificationEnergyAlerts": "Energy Alerts",
+  "settingsTheme": "Theme",
+  "settingsThemeLight": "Light Mode",
+  "settingsDark": "Dark Mode",
+  "settingsAutoTheme": "Follow System",
+  "settingsAutoThemeDescription": "Automatically switch based on system settings",
+  "settingsThemeLightDescription": "Always use light theme",
+  "settingsThemeDarkDescription": "Always use dark theme",
+  "settingsLanguage": "Language",
+  "settingsLanguageSystemDefault": "System Default",
+  "settingsLanguageZhTW": "繁體中文",
+  "settingsLanguageEnUS": "English",
+  "settingsAbout": "About HomeFlow",
+  "settingsAboutFeatures": "Features:",
+  "settingsAppVersion": "App Version",
+  "settingsLogout": "Logout",
+  "settingsLogoutConfirm": "Are you sure you want to logout?",
+  "settingsFeedback": "Feedback",
+  "settingsPrivacy": "Privacy Policy",
+  "settingsTerms": "Terms of Use",
+  "settingsClearCache": "Clear Cache",
+  "settingsClearCacheConfirm": "Are you sure you want to clear all cache?",
+  "settingsCacheCleared": "Cache cleared",
+
+  "errorNetwork": "Network error. Please check your internet connection",
+  "errorTimeout": "Request timeout. Please try again",
+  "errorUnauthorized": "Unauthorized. Please login again",
+  "errorForbidden": "Access forbidden",
+  "errorNotFound": "Requested resource not found",
+  "errorServerError": "Server error. Please try later",
+  "errorUnknown": "Unknown error occurred",
+  "errorValidation": "Validation failed",
+  "errorEmailInvalid": "Invalid email format",
+  "errorPasswordTooShort": "Password too short (at least 8 characters)",
+  "errorPasswordMismatch": "Passwords do not match",
+  "errorFieldRequired": "This field is required",
+  "errorDeviceNotFound": "Device not found",
+  "errorRoomNotFound": "Room not found",
+  "errorSceneNotFound": "Scene not found",
+  "errorAutomationNotFound": "Automation not found",
+  "errorDuplicateName": "Name already exists",
+  "errorOffline": "Device offline",
+  "errorConnectionLost": "Connection lost",
+  "errorRetrying": "Reconnecting...",
+  "errorDataNotFound": "Data not found",
+  "errorPermissionDenied": "Permission denied",
+  "errorSomethingWentWrong": "Something went wrong. Please try again",
+  "errorTryAgain": "Please try again",
+
+  "authLogin": "Login",
+  "authRegister": "Register",
+  "authLogout": "Logout",
+  "authUsername": "Username",
+  "authEmail": "Email",
+  "authPassword": "Password",
+  "authPasswordConfirm": "Confirm Password",
+  "authForgotPassword": "Forgot Password?",
+  "authRememberMe": "Remember me",
+  "authLoginFailed": "Login failed",
+  "authRegisterFailed": "Registration failed",
+  "authLoggingIn": "Logging in...",
+  "authAlreadyHaveAccount": "Already have an account",
+  "authNoAccount": "Don't have an account",
+  "authCreateOne": "Create one",
+
+  "dateToday": "Today",
+  "dateYesterday": "Yesterday",
+  "dateTomorrow": "Tomorrow",
+  "dateJustNow": "Just now",
+  "dateMinutesAgo": "{minutes} minutes ago",
+  "@dateMinutesAgo": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "dateHoursAgo": "{hours} hours ago",
+  "@dateHoursAgo": {
+    "placeholders": {
+      "hours": {"type": "int"}
+    }
+  },
+  "dateDaysAgo": "{days} days ago",
+  "@dateDaysAgo": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "dateMonthsAgo": "{months} months ago",
+  "@dateMonthsAgo": {
+    "placeholders": {
+      "months": {"type": "int"}
+    }
+  },
+  "dateYearsAgo": "{years} years ago",
+  "@dateYearsAgo": {
+    "placeholders": {
+      "years": {"type": "int"}
+    }
+  },
+
+  "settingsAboutTitle": "About",
+  "settingsAboutDescription": "HomeFlow is a smart home control application for managing smart devices.",
+  "settingsAboutFeatureDeviceControl": "Device Control & Monitoring",
+  "settingsAboutFeatureSceneAutomation": "Scene Automation",
+  "settingsAboutFeatureEnergyAnalytics": "Energy Usage Analytics",
+  "settingsAboutFeatureRealTimeNotifications": "Real-time Notifications",
+
+  "settingsTermsTitle": "Terms of Service",
+  "settingsTermsServiceDescription": "Service Description",
+  "settingsTermsServiceDescriptionContent": "HomeFlow provides smart home device control and management services.",
+  "settingsTermsUsageTerms": "Usage Terms",
+  "settingsTermsUsageTermsContent": "Users must comply with applicable laws and must not use the service for illegal purposes.",
+  "settingsTermsDisclaimer": "Disclaimer",
+  "settingsTermsDisclaimerContent": "The service is provided \"as is\" without any express or implied warranties.",
+  "settingsTermsModifications": "Modifications",
+  "settingsTermsModificationsContent": "We reserve the right to modify these terms at any time.",
+
+  "settingsPrivacyTitle": "Privacy Policy",
+  "settingsPrivacyDataCollection": "Data Collection",
+  "settingsPrivacyDataCollectionContent": "We only collect data necessary to provide the service.",
+  "settingsPrivacyDataUsage": "Data Usage",
+  "settingsPrivacyDataUsageContent": "Your data will not be sold or shared with third parties.",
+  "settingsPrivacyDataSecurity": "Data Security",
+  "settingsPrivacyDataSecurityContent": "We use industry-standard security measures to protect your data.",
+  "settingsPrivacyUserRights": "User Rights",
+  "settingsPrivacyUserRightsContent": "You have the right to request access, correction, or deletion of your personal data.",
+
+  "settingsAccountType": "Account Type",
+  "settingsAccountTypeStandard": "Standard User",
+  "settingsRegistrationDate": "Registration Date",
+  "settingsLanguageErrorLoading": "Failed to load language settings: {error}",
+  "@settingsLanguageErrorLoading": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+
+  "sceneListTitle": "Scene List",
+  "sceneEmptyTitle": "No Scenes",
+  "sceneEmptyDescription": "Create a scene to automatically execute a series of actions",
+  "sceneBasicInfo": "Basic Information",
+  "sceneNameHint": "e.g.: Good Morning Mode",
+  "sceneDescriptionHint": "A brief description of the scene",
+  "sceneAtLeastOneActionRequired": "Please add at least one action",
+  "sceneUpdated": "Scene updated",
+  "sceneSaveFailed": "Save failed: {error}",
+  "@sceneSaveFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "sceneCommandToggle": "Toggle Switch",
+  "sceneCommandSetLevel": "Set brightness: {level}%",
+  "@sceneCommandSetLevel": {
+    "placeholders": {
+      "level": {"type": "int"}
+    }
+  },
+  "sceneCommandSetMode": "Set mode: {mode}",
+  "@sceneCommandSetMode": {
+    "placeholders": {
+      "mode": {"type": "String"}
+    }
+  },
+  "sceneExecuteSuccess": "Scene executed successfully",
+  "sceneDeleteSuccess": "Scene deleted",
+  "sceneDeleteFailed": "Delete failed",
+  "sceneNotFound": "Scene not found",
+
+  "automationEnableAfterSave": "Enable immediately after saving this automation",
+  "automationAtLeastOneTrigger": "Please add at least one trigger",
+  "automationAtLeastOneAction": "Please add at least one action",
+  "automationUpdated": "Automation updated",
+  "automationSaveFailed": "Failed to save automation: {error}",
+  "@automationSaveFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+
+  "automationListTitle": "Automation List",
+  "automationEmptyTitle": "No Automations",
+  "automationEmptyDescription": "Set up automation rules to make your devices work automatically",
+  "automationToggleSuccess": "Automation status updated",
+
+  "deviceSettingsTitle": "Device Settings",
+  "deviceNameUpdateFailed": "Failed to update device name",
+  "deviceRoomUpdateFailed": "Failed to update room assignment",
+  "deviceSettingsName": "Device Name",
+  "deviceSettingsNameHint": "Enter device name",
+  "deviceSettingsRoom": "Room Assignment",
+  "deviceSettingsRoomUnassigned": "Unassigned",
+  "deviceSettingsInfo": "Device Information",
+  "deviceSettingsId": "Device ID",
+  "deviceSettingsType": "Device Type",
+  "deviceSettingsStatus": "Connection Status",
+  "deviceSettingsBattery": "Battery Level",
+  "deviceSettingsLastSeen": "Last Updated",
+
+  "deviceCameraRecording": "Recording",
+  "deviceCameraNotRecording": "Not Recording",
+  "deviceCameraSnapshot": "Snapshot",
+  "deviceCameraFullscreen": "Fullscreen",
+  "deviceSensorTemperature": "Temperature",
+  "deviceSensorHumidity": "Humidity",
+  "deviceSensorMotion": "Motion Detection",
+
+  "sensorDataTitle": "Real-time Data",
+  "sensorTemperature": "Temperature",
+  "sensorHumidity": "Humidity",
+  "sensorPressure": "Pressure",
+  "sensorMotion": "Motion",
+  "sensorDetected": "Detected",
+  "sensorNone": "None",
+  "sensorLight": "Light",
+  "sensorCO2": "CO2",
+  "sensorNoData": "No sensor data",
+  "sensorChartTitle": "24-Hour Trend",
+
+  "thermostatCurrent": "Current",
+  "thermostatTarget": "Target Temperature",
+  "thermostatEco": "Eco",
+  "thermostatComfort": "Comfort",
+  "thermostatWarm": "Warm",
+
+  "plugOn": "On",
+  "plugOff": "Off",
+  "plugCurrentPower": "Current Power",
+  "plugTotalEnergy": "Total Energy",
+  "plugNoSchedule": "No schedule set",
+  "plugScheduleSet": "Set",
+  "plugNextSchedule": "Next Schedule",
+
+  "lightBrightness": "Brightness",
+
+  "cameraLivePreview": "Live Preview",
+  "cameraOffline": "Camera Offline",
+  "cameraPreviewDeveloping": "(Preview feature under development)",
+  "cameraCheckConnection": "Please check camera connection",
+  "cameraStartRecording": "Start Recording",
+  "cameraStopRecording": "Stop Recording",
+  "cameraSnapshot": "Screenshot",
+  "cameraFullscreen": "Fullscreen",
+  "cameraInfo": "Camera Information",
+  "cameraResolution": "Resolution",
+  "cameraNightVision": "Night Vision",
+  "cameraOn": "On",
+  "cameraOff": "Off",
+  "cameraMotionDetection": "Motion Detection",
+  "cameraStorage": "Storage",
+
+  "homeRoomsTitle": "Rooms",
+  "homeDeviceTotal": "Total Devices",
+  "homeDeviceOnline": "Online",
+  "homeDeviceActive": "Active",
+  "homeDeviceShort": "Devices",
+  "homeDeviceOnlineShort": "Online",
+  "homeDeviceActiveShort": "Active",
+
+  "greetingMorning": "Good Morning",
+  "greetingNoon": "Good Afternoon",
+  "greetingEvening": "Good Evening",
+
+  "analyticsRefresh": "Refresh",
+  "dateRangeLast7Days": "Last 7 days",
+  "dateRangeLast30Days": "Last 30 days",
+  "dateRangeLast90Days": "Last 90 days",
+  "analyticsEnergyTrendTitle": "Energy Usage Trend",
+  "analyticsEnergyUnit": "kWh",
+  "analyticsDeviceUsageTitle": "Device Usage Statistics",
+  "analyticsDeviceUsageSubtitle": "Usage Count",
+  "analyticsRoomActivityTitle": "Room Activity Statistics",
+  "analyticsTotalEnergyUsage": "Total Energy Usage",
+  "analyticsDailyAverageUsage": "Daily Average Usage",
+  "analyticsMostActiveDevice": "Most Active Device",
+  "analyticsMostActiveRoom": "Most Active Room",
+  "analyticsComparedToPreviousPeriod": " compared to previous period",
+  "chartNoData": "No Data",
+
+  "roomDetailTitle": "Room Details",
+  "roomDevices": "Devices",
+  "roomDeviceCountPlural": "{count} devices",
+  "@roomDeviceCountPlural": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "roomActiveDevices": "Active",
+  "roomOfflineDevices": "Offline",
+  "roomTotalDevices": "Total",
+  "roomDeviceStatusOnline": "Online",
+  "roomDeviceStatusOffline": "Offline",
+  "roomDeviceStatusError": "Error",
+  "roomDeviceStatusBrightnessOn": "On · {brightness}%",
+  "@roomDeviceStatusBrightnessOn": {
+    "placeholders": {
+      "brightness": {"type": "int"}
+    }
+  },
+  "roomDeviceStatusOff": "Off",
+  "roomDeviceStatusTemperature": "{temperature}°C",
+  "@roomDeviceStatusTemperature": {
+    "placeholders": {
+      "temperature": {"type": "int"}
+    }
+  },
+  "roomDeviceStatusRecording": "Recording",
+  "roomDeviceStatusStandby": "Standby",
+  "roomDeviceStatusReading": "Reading...",
+  "roomEmptyTitle": "No Devices in This Room",
+  "roomEmptyDescription": "You can add devices to this room from settings",
+
+  "appSubtitle": "Smart Home Control Center",
+  "loginWelcomeBack": "Welcome Back",
+  "loginSubtitle": "Please log in to your account",
+  "loginEmailHint": "Enter your email",
+  "loginPasswordHint": "Enter your password",
+  "loginPasswordLabel": "Password",
+  "loginEmailValidationRequired": "Please enter your email",
+  "loginEmailValidationInvalid": "Please enter a valid email format",
+  "loginButton": "Login",
+  "loginPasswordValidationRequired": "Please enter your password",
+  "loginPasswordValidationTooShort": "Password must be at least 8 characters",
+  "authErrorInvalidEmail": "Please enter a valid email",
+  "authErrorPasswordRequired": "Please enter your password",
+  "authErrorInvalidCredentials": "Invalid email or password",
+  "authErrorLoginFailed": "Login failed, please try again later",
+
+  "splashInitializationFailed": "Initialization Failed",
+
+  "automationTriggerTypeTime": "Time Trigger",
+  "automationTriggerTypeCron": "Cron Trigger",
+  "automationTriggerTypeSensor": "Sensor Trigger",
+
+  "automationWeekdayEveryDay": "Every Day",
+  "automationWeekdayWorkdays": "Workdays",
+  "automationWeekdayWeekend": "Weekend",
+  "automationWeekdayMonday": "Monday",
+  "automationWeekdayTuesday": "Tuesday",
+  "automationWeekdayWednesday": "Wednesday",
+  "automationWeekdayThursday": "Thursday",
+  "automationWeekdayFriday": "Friday",
+  "automationWeekdaySaturday": "Saturday",
+  "automationWeekdaySunday": "Sunday",
+
+  "automationActionsCount": "{count} actions",
+  "@automationActionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "automationConditionsCount": "{count} conditions",
+  "@automationConditionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "automationTriggersCount": "{count} triggers",
+  "@automationTriggersCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+
+  "automationNoTrigger": "No Trigger",
+  "automationDeleteConfirmMessage": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
+  "@automationDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+
+  "automationCommandToggle": "Toggle Switch",
+  "automationCommandSetLevel": "Set Brightness: {level}%",
+  "@automationCommandSetLevel": {
+    "placeholders": {
+      "level": {"type": "int"}
+    }
+  },
+  "automationCommandSetMode": "Set Mode: {mode}",
+  "@automationCommandSetMode": {
+    "placeholders": {
+      "mode": {"type": "String"}
+    }
+  },
+
+  "automationConditionExpectedValue": "Expected Value: {value}",
+  "@automationConditionExpectedValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+
+  "automationSensorTemperature": "Temperature",
+  "automationSensorHumidity": "Humidity",
+  "automationSensorLightLevel": "Light Level",
+  "automationSensorMotion": "Motion Detection",
+
+  "automationDelayMs": "{ms}ms",
+  "@automationDelayMs": {
+    "placeholders": {
+      "ms": {"type": "int"}
+    }
+  },
+
+  "triggerEditorTitle": "Add Trigger",
+  "triggerEditorTitleEdit": "Edit Trigger",
+  "triggerEditorTypeLabel": "Trigger Type",
+
+  "triggerTypeTime": "Time Trigger",
+  "triggerTypeCron": "Cron Expression",
+  "triggerTypeSensor": "Sensor Threshold",
+
+  "triggerTimeLabel": "Trigger Time",
+  "triggerTimeSelectButton": "Select",
+  "triggerWeekdayLabel": "Repeat Days",
+  "triggerWeekdayHint": "Leave blank to trigger daily",
+  "triggerWeekdayMon": "Mon",
+  "triggerWeekdayTue": "Tue",
+  "triggerWeekdayWed": "Wed",
+  "triggerWeekdayThu": "Thu",
+  "triggerWeekdayFri": "Fri",
+  "triggerWeekdaySat": "Sat",
+  "triggerWeekdaySun": "Sun",
+  "triggerQuickSelectWorkdays": "Workdays",
+  "triggerQuickSelectWeekend": "Weekend",
+  "triggerQuickSelectEveryDay": "Daily",
+
+  "triggerCronLabel": "Cron Expression",
+  "triggerCronHint": "*/30 * * * *",
+  "triggerCronHelp": "Cron format: Minute Hour Day Month DayOfWeek\nExamples:\n• */30 * * * * - Every 30 minutes\n• 0 9 * * 1-5 - Workdays at 09:00\n• 0 0 * * * - Every day at midnight",
+
+  "triggerSensorSelectLabel": "Select Sensor",
+  "triggerSensorKeyLabel": "Sensor Property",
+  "triggerSensorKeyHint": "temperature, humidity",
+  "triggerSensorOperatorLabel": "Comparison Operator",
+  "triggerSensorOperatorGt": "Greater than (>)",
+  "triggerSensorOperatorLt": "Less than (<)",
+  "triggerSensorOperatorGte": "Greater than or equal (>=)",
+  "triggerSensorOperatorLte": "Less than or equal (<=)",
+  "triggerSensorOperatorEq": "Equal (==)",
+  "triggerSensorThresholdLabel": "Threshold",
+
+  "triggerErrorCronRequired": "Please enter a Cron expression",
+  "triggerErrorSensorKeyRequired": "Please enter a sensor property",
+  "triggerErrorThresholdInvalid": "Please enter a valid threshold",
+
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonAdd": "Add",
+
+  "automationBasicInfoSection": "Basic Information",
+  "automationNameLabel": "Automation Name",
+  "automationNameHint": "e.g. Good Morning",
+  "automationNameRequired": "Please enter automation name",
+  "automationEnabledLabel": "Enable",
+  "automationEnabledSubtitle": "Enable this automation after saving",
+
+  "automationTriggersSection": "Triggers",
+  "automationAddTriggerButton": "Add Trigger",
+  "automationNoTriggersTitle": "No Triggers",
+  "automationEditTooltip": "Edit",
+  "automationDeleteTooltip": "Delete",
+
+  "automationActionsSection": "Actions",
+  "automationNoActionsTitle": "No Actions",
+  "automationAddActionButton": "Add Action",
+
+  "automationTriggersCount": "{count} triggers",
+  "@automationTriggersCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "automationActionsCount": "{count} actions",
+  "@automationActionsCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+
+  "automationDetailTitle": "Automation Details",
+  "automationDetailEditTooltip": "Edit Automation",
+  "automationDetailDeleteTooltip": "Delete Automation",
+  "automationDetailTriggersHeader": "Triggers",
+  "automationDetailConditionsHeader": "Conditions",
+  "automationDetailActionsHeader": "Actions",
+  "automationDetailStatusEnabled": "Enabled",
+  "automationDetailStatusDisabled": "Disabled",
+  "automationDetailConditionExpected": "Expected Value: {value}",
+  "@automationDetailConditionExpected": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+
+  "automationCommandToggle": "Toggle Switch",
+  "automationCommandSetBrightness": "Set Brightness: {level}%",
+  "@automationCommandSetBrightness": {
+    "placeholders": {"level": {"type": "int"}}
+  },
+  "automationCommandSetMode": "Set Mode: {mode}",
+  "@automationCommandSetMode": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "automationCommandDefaultValue": "N/A",
+
+  "sensorTemperature": "Temperature",
+  "sensorHumidity": "Humidity",
+  "sensorLightLevel": "Light Level",
+  "sensorMotion": "Motion Detection",
+
+  "analytics_tooltip_deviceUsage": "{deviceType}\n{count} times ({percentage}%)",
+  "@analytics_tooltip_deviceUsage": {
+    "description": "Device usage chart tooltip format",
+    "placeholders": {
+      "deviceType": {"type": "String"},
+      "count": {"type": "int"},
+      "percentage": {"type": "double"}
+    }
+  },
+
+  "analytics_tooltip_energyUsage": "{month}/{day}\n{usage} kWh",
+  "@analytics_tooltip_energyUsage": {
+    "description": "Energy usage chart tooltip format",
+    "placeholders": {
+      "month": {"type": "int"},
+      "day": {"type": "int"},
+      "usage": {"type": "double"}
+    }
+  },
+
+  "analytics_energyFormat": "{value} kWh",
+  "@analytics_energyFormat": {
+    "description": "Energy usage format",
+    "placeholders": {
+      "value": {"type": "double"}
+    }
+  },
+
+  "analytics_percentageChange": "{sign}{value}%",
+  "@analytics_percentageChange": {
+    "description": "Percentage change format",
+    "placeholders": {
+      "sign": {"type": "String"},
+      "value": {"type": "double"}
+    }
+  },
+
+  "analytics_deviceType_light": "Light",
+  "@analytics_deviceType_light": {
+    "description": "Device type: Light"
+  },
+
+  "analytics_deviceType_ac": "Air Conditioner",
+  "@analytics_deviceType_ac": {
+    "description": "Device type: Air Conditioner"
+  },
+
+  "analytics_deviceType_curtain": "Curtain",
+  "@analytics_deviceType_curtain": {
+    "description": "Device type: Curtain"
+  },
+
+  "analytics_deviceType_socket": "Socket",
+  "@analytics_deviceType_socket": {
+    "description": "Device type: Socket"
+  },
+
+  "analytics_deviceType_sensor": "Sensor",
+  "@analytics_deviceType_sensor": {
+    "description": "Device type: Sensor"
+  },
+
+  "analytics_room_livingRoom": "Living Room",
+  "@analytics_room_livingRoom": {
+    "description": "Room name: Living Room"
+  },
+
+  "analytics_room_bedroom": "Bedroom",
+  "@analytics_room_bedroom": {
+    "description": "Room name: Bedroom"
+  },
+
+  "analytics_room_kitchen": "Kitchen",
+  "@analytics_room_kitchen": {
+    "description": "Room name: Kitchen"
+  },
+
+  "analytics_room_bathroom": "Bathroom",
+  "@analytics_room_bathroom": {
+    "description": "Room name: Bathroom"
+  },
+
+  "analytics_room_study": "Study",
+  "@analytics_room_study": {
+    "description": "Room name: Study"
+  },
+
+  "analytics_dateFormat_monthDay": "M/d",
+  "@analytics_dateFormat_monthDay": {
+    "description": "Date format: Month/Day"
+  },
+
+  "sceneBrightnessHint": "Brightness (0-100)",
+  "@sceneBrightnessHint": {
+    "description": "Brightness input hint text in scene action editor"
+  },
+
+  "unitMilliseconds": "ms",
+  "@unitMilliseconds": {
+    "description": "Time unit: milliseconds"
+  },
+
+  "sceneActionDelayHint": "Wait time after executing this action",
+  "@sceneActionDelayHint": {
+    "description": "Description text for scene action delay"
+  },
+
+  "cameraRecIndicator": "REC",
+  "@cameraRecIndicator": {
+    "description": "Camera recording indicator text"
+  },
+
+  "sceneSelectDevice": "Select Device",
+  "@sceneSelectDevice": {
+    "description": "Select device label in scene action editor"
+  },
+
+  "sceneCommandType": "Command Type",
+  "@sceneCommandType": {
+    "description": "Command type label in scene action editor"
+  },
+
+  "sceneCommandToggleShort": "Toggle",
+  "@sceneCommandToggleShort": {
+    "description": "Scene action command: Toggle (short version)"
+  },
+
+  "sceneModeHint": "e.g. heat, cool, auto",
+  "@sceneModeHint": {
+    "description": "Mode input hint text in scene action editor"
+  },
+
+  "sceneDeviceIdHint": "Enter Device ID",
+  "@sceneDeviceIdHint": {
+    "description": "Device ID input hint text in scene action editor"
+  },
+
+  "sceneDeviceIdRequired": "Please enter Device ID",
+  "@sceneDeviceIdRequired": {
+    "description": "Device ID validation error message"
+  },
+
+  "unitMs": "ms",
+  "@unitMs": {
+    "description": "Time unit: milliseconds (abbreviation)"
+  },
+
+  "sceneDeleteConfirmMessage": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
+  "@sceneDeleteConfirmMessage": {
+    "description": "Scene delete confirmation message",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
+}
