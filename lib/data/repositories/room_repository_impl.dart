@@ -23,13 +23,21 @@ part 'room_repository_impl.g.dart';
 /// Room Repository Provider
 ///
 /// 提供 RoomRepository 實作實例
+///
+/// 此 Provider 為異步,因為依賴 CacheService 的異步初始化
+///
+/// 使用 `ref.watch(cacheServiceProvider.future)` 確保 CacheService 完成初始化後才建立 Repository
 @riverpod
-RoomRepository roomRepository(Ref ref) {
-  return RoomRepositoryImpl(
-    ref.watch(apiServiceProvider),
-    ref.watch(mqttServiceProvider),
-    ref.watch(cacheServiceProvider).requireValue,
-  );
+Future<RoomRepository> roomRepository(Ref ref) async {
+  // 所有 ref.watch 調用在 await 之前（同步執行），避免 async gap 中存取 ref
+  final cacheServiceFuture = ref.watch(cacheServiceProvider.future);
+  final apiService = ref.watch(apiServiceProvider);
+  final mqttService = ref.watch(mqttServiceProvider);
+
+  // 等待異步依賴完成
+  final cacheService = await cacheServiceFuture;
+
+  return RoomRepositoryImpl(apiService, mqttService, cacheService);
 }
 
 /// 房間資料儲存庫實作
