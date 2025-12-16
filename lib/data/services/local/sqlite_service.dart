@@ -1,9 +1,13 @@
 /// SQLite 本地資料庫服務
 ///
-/// 提供 SQLite 關聯式資料庫的初始化、查詢與事務管理功能
+/// 提供 SQLite 關聯式資料庫的初始化、查詢與事務管理功能。
+/// 支援多平台：
+/// - 行動平台 (Android/iOS): 使用 sqflite
+/// - 桌面平台 (Windows/Linux/macOS): 使用 sqflite_common_ffi
 library;
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:home_flow/data/models/dto/automation_dto.dart';
 import 'package:home_flow/data/models/dto/device_dto.dart';
@@ -24,13 +28,18 @@ import 'package:home_flow/domain/models/user.dart';
 import 'package:home_flow/utils/result.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' as sqflite_mobile;
+import 'package:sqflite_common/sqlite_api.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as sqflite_ffi;
 
 part 'sqlite_service.g.dart';
 
 /// SQLite Service Provider
 ///
-/// 使用 sqflite_common_ffi 建立跨平台 SQLite，本地保存核心資料
+/// 提供跨平台 SQLite 服務，本地保存核心資料。
+/// 根據平台自動選擇適當的 SQLite 實作：
+/// - Android/iOS: 使用 sqflite
+/// - Windows/Linux/macOS: 使用 sqflite_common_ffi
 ///
 /// 拋出:
 /// - [ConnectivityException] 當初始化失敗時
@@ -55,17 +64,31 @@ class SqliteService {
 
   /// 初始化資料庫與基本表
   ///
+  /// 根據平台自動選擇適當的初始化方式：
+  /// - 桌面平台 (Windows/Linux/macOS): 使用 sqflite_common_ffi
+  /// - 行動平台 (Android/iOS): 使用 sqflite
+  ///
   /// 返回:
   /// - [Result.ok] 當初始化成功時
   /// - [Result.error] 當初始化失敗時
   Future<Result<void>> init() async {
     try {
-      sqfliteFfiInit();
-      final databaseFactory = databaseFactoryFfi;
-      final dbPath = await databaseFactory.getDatabasesPath();
+      final DatabaseFactory factory;
+
+      // 根據平台選擇適當的 DatabaseFactory
+      if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+        // 桌面平台需要初始化 FFI
+        sqflite_ffi.sqfliteFfiInit();
+        factory = sqflite_ffi.databaseFactoryFfi;
+      } else {
+        // 行動平台使用原生 SQLite
+        factory = sqflite_mobile.databaseFactory;
+      }
+
+      final dbPath = await factory.getDatabasesPath();
       final path = p.join(dbPath, _dbName);
 
-      _db = await databaseFactory.openDatabase(
+      _db = await factory.openDatabase(
         path,
         options: OpenDatabaseOptions(
           version: 1,
