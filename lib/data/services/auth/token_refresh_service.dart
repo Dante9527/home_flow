@@ -19,10 +19,9 @@ part 'token_refresh_service.g.dart';
 ///
 /// 提供 TokenRefreshService 實作實例
 @riverpod
-TokenRefreshService tokenRefreshService(Ref ref) {
-  return TokenRefreshService(
-    ref.watch(tokenStorageServiceProvider).requireValue,
-  );
+Future<TokenRefreshService> tokenRefreshService(Ref ref) async {
+  final tokenStorage = await ref.watch(tokenStorageServiceProvider.future);
+  return TokenRefreshService(tokenStorage);
 }
 
 /// Token 刷新服務
