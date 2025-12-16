@@ -23,13 +23,21 @@ part 'device_repository_impl.g.dart';
 /// Device Repository Provider
 ///
 /// 提供 DeviceRepository 實作實例
+///
+/// 此 Provider 為異步,因為依賴 CacheService 的異步初始化
+///
+/// 使用 `ref.watch(cacheServiceProvider.future)` 確保 CacheService 完成初始化後才建立 Repository
 @riverpod
-DeviceRepository deviceRepository(Ref ref) {
-  return DeviceRepositoryImpl(
-    ref.watch(apiServiceProvider),
-    ref.watch(mqttServiceProvider),
-    ref.watch(cacheServiceProvider).requireValue,
-  );
+Future<DeviceRepository> deviceRepository(Ref ref) async {
+  // 所有 ref.watch 調用在 await 之前（同步執行），避免 async gap 中存取 ref
+  final cacheServiceFuture = ref.watch(cacheServiceProvider.future);
+  final apiService = ref.watch(apiServiceProvider);
+  final mqttService = ref.watch(mqttServiceProvider);
+
+  // 等待異步依賴完成
+  final cacheService = await cacheServiceFuture;
+
+  return DeviceRepositoryImpl(apiService, mqttService, cacheService);
 }
 
 /// 設備資料儲存庫實作
@@ -225,6 +233,34 @@ class DeviceRepositoryImpl implements DeviceRepository {
       },
       onError: (error) async {
         _logger.e('更新設備失敗: ${device.id}, 錯誤: $error');
+        return Result.error(error);
+      },
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteDevice(String id) async {
+    // 1. 驗證 ID
+    if (id.isEmpty) {
+      return const Result.error(ValidationException('設備 ID 不可為空'));
+    }
+
+    _logger.d('刪除設備: $id');
+
+    // 2. 呼叫 API 刪除設備
+    final responseResult = await _api.delete<void>(
+      api_endpoints.deleteDevicePath(id),
+    );
+
+    return responseResult.foldAsync(
+      onOk: (_) async {
+        // 3. 從快取移除設備
+        await _cache.removeDevice(id);
+        _logger.d('設備已刪除: $id');
+        return const Result.ok(null);
+      },
+      onError: (error) async {
+        _logger.e('刪除設備失敗: $id, 錯誤: $error');
         return Result.error(error);
       },
     );
