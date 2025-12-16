@@ -22,12 +22,27 @@ part 'scene_repository_impl.g.dart';
 /// Scene Repository Provider
 ///
 /// 提供 SceneRepository 實作實例
+///
+/// 此 Provider 為異步,因為依賴 CacheService 和 DeviceRepository 的異步初始化
+///
+/// 使用 `.future` 確保所有依賴完成初始化後才建立 Repository
 @riverpod
-SceneRepository sceneRepository(Ref ref) {
+Future<SceneRepository> sceneRepository(Ref ref) async {
+  // 所有 ref.watch 調用在 await 之前（同步執行），避免 async gap 中存取 ref
+  final cacheServiceFuture = ref.watch(cacheServiceProvider.future);
+  final deviceRepositoryFuture = ref.watch(deviceRepositoryProvider.future);
+  final apiService = ref.watch(apiServiceProvider);
+
+  // 使用 Future.wait 並行等待，只有一個 await 點
+  final results = await Future.wait([
+    cacheServiceFuture,
+    deviceRepositoryFuture,
+  ]);
+
   return SceneRepositoryImpl(
-    ref.watch(apiServiceProvider),
-    ref.watch(cacheServiceProvider).requireValue,
-    ref.watch(deviceRepositoryProvider),
+    apiService,
+    results[0] as CacheService,
+    results[1] as DeviceRepository,
   );
 }
 
