@@ -1,10 +1,10 @@
 /// 色彩處理工具函數
 ///
-/// 提供色彩轉換、映射和狀態判斷等工具函數。
+/// 提供色彩轉換、映射和狀態判斷等工具函數
 library;
 
 import 'package:flutter/material.dart';
-import 'package:home_flow/config/themes/app_colors.dart';
+import 'package:home_flow/config/tokens/color_tokens.dart';
 
 // ============================================
 // 溫度色彩映射
