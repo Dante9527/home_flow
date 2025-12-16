@@ -61,11 +61,20 @@ const double skeletonSubtitleWidth = 180.0;
 /// Chip 骨架寬度 - 80px
 const double skeletonChipWidth = 80.0;
 
+/// Chip 骨架高度 - 32px
+const double skeletonChipHeight = 32.0;
+
 /// 圖表骨架高度 - 200px
 const double skeletonChartHeight = 200.0;
 
 /// 卡片骨架高度 - 120px
 const double skeletonCardHeight = 120.0;
+
+/// 統計卡片骨架高度 - 100px
+const double skeletonStatsCardHeight = 100.0;
+
+/// 滑桿骨架高度 - 8px
+const double skeletonSliderHeight = 8.0;
 
 /// 按鈕骨架寬度 - 100px
 const double skeletonButtonWidth = 100.0;
