@@ -85,6 +85,17 @@ class FakeDeviceRepository implements DeviceRepository {
       batteryLevel: 100,
       lastSeen: DateTime.now(),
     ),
+    Device(
+      id: 'camera-1',
+      name: '客廳攝影機',
+      type: DeviceType.camera,
+      roomId: 'living-room',
+      isOn: true,
+      properties: {'isRecording': false},
+      connectionStatus: ConnectionStatus.online,
+      batteryLevel: 100,
+      lastSeen: DateTime.now(),
+    ),
   ];
 
   /// 設備更新 Stream Controller
