@@ -1,13 +1,13 @@
 /// 淺色主題配置
 ///
-/// 定義應用程式的淺色主題色彩方案、Material 3 主題設定。
-///
+/// 定義應用程式的淺色主題色彩方案、Material 3 主題設定
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'app_colors.dart';
-import 'app_typography.dart';
+
+import '../tokens/ui_tokens.dart';
+import 'theme_components.dart';
 
 /// 淺色主題配置
 ///
@@ -90,81 +90,42 @@ ThemeData getLightTheme() {
     // Card 主題
     // ============================================
     cardTheme: CardThemeData(
-      elevation: 2,
+      elevation: cardElevation,
       color: lightCard,
       surfaceTintColor: primary,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.all(8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(cardRadius),
+      ),
+      margin: const EdgeInsets.all(spacingSmall),
     ),
 
     // ============================================
-    // Button 主題
+    // Button 主題 (使用共用元件)
     // ============================================
-    // Elevated Button
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        elevation: 2,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: button,
-      ),
+      style: buildElevatedButtonStyle(),
     ),
-
-    // Filled Button
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: button,
-      ),
-    ),
-
-    // Outlined Button
+    filledButtonTheme: FilledButtonThemeData(style: buildFilledButtonStyle()),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        side: const BorderSide(color: primary, width: 1.5),
-        textStyle: button,
-      ),
+      style: buildOutlinedButtonStyle(borderColor: primary),
     ),
-
-    // Text Button
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: button,
-      ),
-    ),
+    textButtonTheme: TextButtonThemeData(style: buildTextButtonStyle()),
 
     // ============================================
-    // Input 主題
+    // Input 主題 (使用共用元件)
     // ============================================
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: lightBackground,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: lightDivider),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: spacingBase,
+        vertical: spacingMedium,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: lightDivider),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: primary, width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: error, width: 2),
-      ),
+      border: buildInputBorder(borderColor: lightDivider),
+      enabledBorder: buildInputBorder(borderColor: lightDivider),
+      focusedBorder: buildInputBorder(borderColor: primary, width: 2),
+      errorBorder: buildInputBorder(borderColor: error),
+      focusedErrorBorder: buildInputBorder(borderColor: error, width: 2),
       labelStyle: bodyMedium,
       hintStyle: TextStyle(color: lightTextSecondary, fontSize: 14),
     ),
@@ -172,38 +133,38 @@ ThemeData getLightTheme() {
     // ============================================
     // Icon 主題
     // ============================================
-    iconTheme: const IconThemeData(color: lightTextPrimary, size: 24),
+    iconTheme: const IconThemeData(color: lightTextPrimary, size: iconLarge),
 
     // ============================================
     // Floating Action Button 主題
     // ============================================
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      elevation: 4,
+      elevation: fabElevation,
       backgroundColor: primary,
       foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(dialogRadius),
+      ),
     ),
 
     // ============================================
-    // Dialog 主題
+    // Dialog 主題 (使用共用元件)
     // ============================================
     dialogTheme: DialogThemeData(
-      elevation: 8,
+      elevation: dialogElevation,
       backgroundColor: lightSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: dialogShape,
       titleTextStyle: h4.copyWith(color: lightTextPrimary),
       contentTextStyle: bodyMedium.copyWith(color: lightTextPrimary),
     ),
 
     // ============================================
-    // BottomSheet 主題
+    // BottomSheet 主題 (使用共用元件)
     // ============================================
-    bottomSheetTheme: const BottomSheetThemeData(
-      elevation: 8,
+    bottomSheetTheme: BottomSheetThemeData(
+      elevation: bottomSheetElevation,
       backgroundColor: lightSurface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      shape: bottomSheetShape,
     ),
 
     // ============================================
@@ -269,15 +230,18 @@ ThemeData getLightTheme() {
     ),
 
     // ============================================
-    // Chip 主題
+    // Chip 主題 (使用共用元件)
     // ============================================
     chipTheme: ChipThemeData(
-      elevation: 0,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      labelStyle: labelSmall,
+      elevation: elevationNone,
+      padding: const EdgeInsets.symmetric(
+        horizontal: spacingMedium,
+        vertical: spacingSmall,
+      ),
+      labelStyle: labelSmall.copyWith(color: lightTextPrimary),
       backgroundColor: lightBackground,
       selectedColor: primaryLight,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: chipShape,
     ),
 
     // ============================================
