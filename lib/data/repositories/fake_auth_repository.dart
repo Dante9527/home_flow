@@ -5,6 +5,8 @@
 /// 不需要後端 API，直接在本地驗證
 library;
 
+import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/token_storage_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/auth_tokens.dart';
 import 'package:home_flow/domain/models/user.dart';
@@ -29,14 +31,21 @@ abstract final class TestCredentials {
 /// - 使用 [TestCredentials] 登入
 /// - 模擬登入狀態
 /// - 不需要後端 API
+/// - 使用 [TokenStorageService] 和 [CacheService] 持久化登入狀態
 ///
 /// 測試帳號：
 /// - Email: test@example.com
 /// - 密碼: password123
 class FakeAuthRepository implements AuthRepository {
-  User? _currentUser;
-  AuthTokens? _tokens;
-  bool _isLoggedIn = false;
+  final TokenStorageService _tokenStorage;
+  final CacheService _cache;
+
+  /// 建構 FakeAuthRepository
+  ///
+  /// 參數:
+  /// - [tokenStorage] Token 儲存服務
+  /// - [cache] 快取服務
+  FakeAuthRepository(this._tokenStorage, this._cache);
 
   @override
   Future<Result<({User user, AuthTokens tokens})>> login({
@@ -79,10 +88,9 @@ class FakeAuthRepository implements AuthRepository {
       expiresAt: DateTime.now().add(const Duration(hours: 24)).toUtc(),
     );
 
-    // 儲存狀態
-    _currentUser = user;
-    _tokens = tokens;
-    _isLoggedIn = true;
+    // 持久化 Token 和 User
+    await _tokenStorage.saveTokens(tokens);
+    await _cache.saveUser(user);
 
     return Result.ok((user: user, tokens: tokens));
   }
@@ -126,28 +134,25 @@ class FakeAuthRepository implements AuthRepository {
       expiresAt: DateTime.now().add(const Duration(hours: 24)).toUtc(),
     );
 
-    // 儲存狀態
-    _currentUser = user;
-    _tokens = tokens;
-    _isLoggedIn = true;
+    // 持久化 Token 和 User
+    await _tokenStorage.saveTokens(tokens);
+    await _cache.saveUser(user);
 
     return Result.ok((user: user, tokens: tokens));
   }
 
   @override
   Future<Result<void>> logout() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    _currentUser = null;
-    _tokens = null;
-    _isLoggedIn = false;
-    return const Result.ok(null);
+    return clearAuthData();
   }
 
   @override
   Future<Result<AuthTokens>> refreshTokens() async {
     await Future.delayed(const Duration(milliseconds: 200));
 
-    if (_tokens == null) {
+    // 從儲存讀取現有 Token
+    final tokensResult = await _tokenStorage.getTokens();
+    if (tokensResult.isError) {
       return const Result.error(AuthenticationException('無有效的 Token'));
     }
 
@@ -159,13 +164,15 @@ class FakeAuthRepository implements AuthRepository {
       expiresAt: DateTime.now().add(const Duration(hours: 24)).toUtc(),
     );
 
-    _tokens = newTokens;
+    // 持久化新 Token
+    await _tokenStorage.saveTokens(newTokens);
     return Result.ok(newTokens);
   }
 
   @override
   Future<User?> getCurrentUser() async {
-    return _currentUser;
+    final cachedUserResult = await _cache.getUser();
+    return cachedUserResult.fold(onOk: (user) => user, onError: (_) => null);
   }
 
   @override
@@ -173,22 +180,42 @@ class FakeAuthRepository implements AuthRepository {
     required User user,
     required AuthTokens tokens,
   }) async {
-    _currentUser = user;
-    _tokens = tokens;
-    _isLoggedIn = true;
+    final results = await Future.wait([
+      _tokenStorage.saveTokens(tokens),
+      _cache.saveUser(user),
+    ]);
+
+    for (final result in results) {
+      if (result case Error(:final error)) {
+        return Result.error(error);
+      }
+    }
+
     return const Result.ok(null);
   }
 
   @override
   Future<Result<void>> clearAuthData() async {
-    _currentUser = null;
-    _tokens = null;
-    _isLoggedIn = false;
+    final results = await Future.wait([
+      _tokenStorage.clearTokens(),
+      _cache.clearUser(),
+    ]);
+
+    for (final result in results) {
+      if (result case Error(:final error)) {
+        return Result.error(error);
+      }
+    }
+
     return const Result.ok(null);
   }
 
   @override
   Future<bool> isLoggedIn() async {
-    return _isLoggedIn && _tokens != null && !_tokens!.isExpired;
+    final tokensResult = await _tokenStorage.getTokens();
+    return tokensResult.fold(
+      onOk: (tokens) => !tokens.isExpired,
+      onError: (_) => false,
+    );
   }
 }

@@ -18,6 +18,8 @@ import 'data/repositories/fake_room_repository.dart';
 import 'data/repositories/fake_scene_repository.dart';
 import 'data/repositories/room_repository_impl.dart';
 import 'data/repositories/scene_repository_impl.dart';
+import 'data/services/local/cache_service.dart';
+import 'data/services/local/token_storage_service.dart';
 
 /// 應用程式主入口
 ///
@@ -39,10 +41,14 @@ Future<void> main() async {
       overrides: [
         // Debug 模式使用 Fake Repository (不需要後端)
         if (kDebugMode) ...[
-          // 認證
-          authRepositoryProvider.overrideWith(
-            (_) async => FakeAuthRepository(),
-          ),
+          // 認證（注入持久化依賴）
+          authRepositoryProvider.overrideWith((ref) async {
+            final tokenStorage = await ref.watch(
+              tokenStorageServiceProvider.future,
+            );
+            final cache = await ref.watch(cacheServiceProvider.future);
+            return FakeAuthRepository(tokenStorage, cache);
+          }),
           // 設備 (異步 Provider)
           deviceRepositoryProvider.overrideWith(
             (_) async => FakeDeviceRepository(),
