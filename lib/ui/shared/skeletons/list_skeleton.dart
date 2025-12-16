@@ -1,6 +1,6 @@
 /// 列表骨架屏
 ///
-/// 提供列表載入狀態的骨架屏元件。
+/// 提供列表載入狀態的骨架屏元件
 library;
 
 import 'package:flutter/material.dart';
@@ -169,54 +169,102 @@ class ListSkeleton extends StatelessWidget {
   }
 }
 
-/// Sliver 列表骨架屏
+/// 網格骨架屏
 ///
-/// 用於 CustomScrollView 的列表骨架屏。
+/// 顯示網格佈局的骨架屏元件，適用於卡片網格載入狀態。
+///
+/// 參數:
+/// - [crossAxisCount] 網格列數，預設為 2
+/// - [itemCount] 項目數量，預設為 6
+/// - [childAspectRatio] 子項寬高比，預設為 1.0
+/// - [mainAxisSpacing] 主軸間距，預設為 spacingBase
+/// - [crossAxisSpacing] 交叉軸間距，預設為 spacingBase
+/// - [padding] 外邊距
+/// - [shrinkWrap] 是否收縮包裝，預設為 false
+/// - [physics] 滾動物理特性
+/// - [itemBuilder] 項目建構器，預設為 CardSkeleton
 ///
 /// 範例:
 /// ```dart
-/// CustomScrollView(
-///   slivers: [
-///     SliverListSkeleton(itemCount: 10),
-///   ],
+/// asyncValue.when(
+///   data: (items) => GridView.builder(...),
+///   loading: () => const GridSkeleton(
+///     crossAxisCount: 2,
+///     itemCount: 6,
+///     childAspectRatio: 1.2,
+///   ),
+///   error: (e, st) => ErrorView(message: e.toString()),
 /// )
 /// ```
-class SliverListSkeleton extends StatelessWidget {
-  /// 列表項數量
+class GridSkeleton extends StatelessWidget {
+  /// 網格列數
+  final int crossAxisCount;
+
+  /// 項目數量
   final int itemCount;
 
-  /// 是否顯示前導圖示骨架
-  final bool hasLeading;
+  /// 子項寬高比
+  final double childAspectRatio;
 
-  /// 是否顯示尾隨元件骨架
-  final bool hasTrailing;
+  /// 主軸間距
+  final double mainAxisSpacing;
 
-  /// 是否顯示副標題骨架
-  final bool hasSubtitle;
+  /// 交叉軸間距
+  final double crossAxisSpacing;
 
-  const SliverListSkeleton({
+  /// 外邊距
+  final EdgeInsetsGeometry? padding;
+
+  /// 是否收縮包裝
+  final bool shrinkWrap;
+
+  /// 滾動物理特性
+  final ScrollPhysics? physics;
+
+  /// 項目建構器
+  final Widget Function(BuildContext context, int index)? itemBuilder;
+
+  const GridSkeleton({
     super.key,
-    this.itemCount = 5,
-    this.hasLeading = true,
-    this.hasTrailing = false,
-    this.hasSubtitle = true,
+    this.crossAxisCount = 2,
+    this.itemCount = 6,
+    this.childAspectRatio = 1.0,
+    this.mainAxisSpacing = spacingBase,
+    this.crossAxisSpacing = spacingBase,
+    this.padding,
+    this.shrinkWrap = false,
+    this.physics,
+    this.itemBuilder,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SliverList(
-      delegate: SliverChildBuilderDelegate(
-        (context, index) => Column(
-          children: [
-            ListItemSkeleton(
-              hasLeading: hasLeading,
-              hasTrailing: hasTrailing,
-              hasSubtitle: hasSubtitle,
-            ),
-            if (index < itemCount - 1) const Divider(height: dividerHeightThin),
-          ],
-        ),
-        childCount: itemCount,
+    return GridView.builder(
+      shrinkWrap: shrinkWrap,
+      physics: physics,
+      padding: padding,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        mainAxisSpacing: mainAxisSpacing,
+        crossAxisSpacing: crossAxisSpacing,
+        childAspectRatio: childAspectRatio,
+      ),
+      itemCount: itemCount,
+      itemBuilder: itemBuilder ?? (context, index) => const _DefaultGridItem(),
+    );
+  }
+}
+
+/// 預設網格項目骨架
+class _DefaultGridItem extends StatelessWidget {
+  const _DefaultGridItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonLoader(
+      child: SkeletonContainer(
+        height: double.infinity,
+        borderRadius: radiusLarge,
       ),
     );
   }
