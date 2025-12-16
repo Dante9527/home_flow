@@ -3,6 +3,7 @@
 /// 管理設定頁面的狀態,包含主題、通知、帳號等設定
 library;
 
+import 'package:home_flow/data/repositories/auth_repository_impl.dart';
 import 'package:home_flow/data/services/auth/auth_state_notifier.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -129,8 +130,14 @@ class SettingsViewModel extends _$SettingsViewModel {
 
   /// 登出
   ///
-  /// 更新認證狀態為未認證，觸發路由守衛重新評估。
+  /// 清除持久化的認證資料，並更新認證狀態為未認證，
+  /// 觸發路由守衛重新評估。
   Future<void> logout() async {
+    // 清除持久化的 Token 和 User 資料
+    final authRepository = await ref.read(authRepositoryProvider.future);
+    await authRepository.logout();
+
+    // 更新路由守衛狀態
     final authNotifier = ref.read(authStateProvider);
     authNotifier.updateStatus(false);
   }
