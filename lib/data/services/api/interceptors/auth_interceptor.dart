@@ -23,9 +23,6 @@ class AuthInterceptor extends Interceptor {
   /// 建立重試用 Dio 的工廠 (方便測試與客製化)
   final Dio Function(BaseOptions options) _dioBuilder;
 
-  /// Token 刷新服務 (避免循環依賴)
-  late final TokenRefreshService _tokenRefreshService;
-
   /// 認證失效時的導頁/事件回呼
   final void Function()? _onAuthFailure;
 
@@ -40,9 +37,7 @@ class AuthInterceptor extends Interceptor {
     void Function()? onAuthFailure,
     Dio Function(BaseOptions options)? dioBuilder,
   }) : _onAuthFailure = onAuthFailure,
-       _dioBuilder = dioBuilder ?? _defaultDioBuilder {
-    _tokenRefreshService = _ref.read(tokenRefreshServiceProvider);
-  }
+       _dioBuilder = dioBuilder ?? _defaultDioBuilder;
 
   @override
   void onRequest(
@@ -209,8 +204,11 @@ class AuthInterceptor extends Interceptor {
   ///
   /// 透過 TokenRefreshService 呼叫刷新 API
   Future<AuthTokens?> _performTokenRefresh() async {
-    // 使用 TokenRefreshService 執行刷新
-    final result = await _tokenRefreshService.refreshTokens();
+    // 等待異步 provider 完成後執行刷新
+    final tokenRefreshService = await _ref.read(
+      tokenRefreshServiceProvider.future,
+    );
+    final result = await tokenRefreshService.refreshTokens();
 
     return result.fold(
       onOk: (newTokens) {
