@@ -8,7 +8,8 @@ import 'package:home_flow/config/constants/mqtt_topics.dart' as mqtt_topics;
 import 'package:home_flow/data/models/dto/device_dto.dart';
 import 'package:home_flow/data/models/mappers/device_mapper.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_message.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
@@ -24,53 +25,58 @@ part 'device_repository_impl.g.dart';
 ///
 /// 提供 DeviceRepository 實作實例
 ///
-/// 此 Provider 為異步,因為依賴 CacheService 的異步初始化
+/// 此 Provider 為異步,因為依賴 HiveService 和 SqliteService 的異步初始化
 ///
-/// 使用 `ref.watch(cacheServiceProvider.future)` 確保 CacheService 完成初始化後才建立 Repository
+/// 使用 `ref.watch(xxxProvider.future)` 確保服務完成初始化後才建立 Repository
 @riverpod
 Future<DeviceRepository> deviceRepository(Ref ref) async {
   // 所有 ref.watch 調用在 await 之前（同步執行），避免 async gap 中存取 ref
-  final cacheServiceFuture = ref.watch(cacheServiceProvider.future);
+  final hiveServiceFuture = ref.watch(hiveServiceProvider.future);
+  final sqliteServiceFuture = ref.watch(sqliteServiceProvider.future);
   final apiService = ref.watch(apiServiceProvider);
   final mqttService = ref.watch(mqttServiceProvider);
 
   // 等待異步依賴完成
-  final cacheService = await cacheServiceFuture;
+  final hiveService = await hiveServiceFuture;
+  final sqliteService = await sqliteServiceFuture;
 
-  return DeviceRepositoryImpl(apiService, mqttService, cacheService);
+  return DeviceRepositoryImpl(apiService, mqttService, hiveService, sqliteService);
 }
 
 /// 設備資料儲存庫實作
 ///
-/// 整合 3 個服務提供完整的設備資料存取功能:
+/// 整合 4 個服務提供完整的設備資料存取功能:
 /// - ApiService: REST API 讀取/寫入
 /// - MqttService: 即時狀態更新 Stream
-/// - CacheService: 本地快取 (TTL: 5 分鐘)
+/// - HiveService: Hive 快取層
+/// - SqliteService: SQLite 離線持久化
 ///
-/// 快取策略:
-/// 1. 快取優先:優先返回有效快取,並在背景更新 API
-/// 2. 快取未命中:呼叫 API 並更新快取
-/// 3. API 失敗 Fallback:返回過期快取 (若存在)
+/// 儲存策略:
+/// 1. Hive 快取優先:優先返回 Hive 快取,並在背景更新 API
+/// 2. Hive 未命中:嘗試 SQLite 離線資料
+/// 3. SQLite 未命中:呼叫 API 並同時寫入 Hive 和 SQLite
+/// 4. API 失敗 Fallback:返回 SQLite 離線資料 (若存在)
 ///
 /// MQTT 策略:
 /// 1. 訂閱 devices/+/status 和 devices/+/telemetry 主題
 /// 2. 接收部分欄位更新,與快取資料合併
-/// 3. 更新快取,確保資料一致性
+/// 3. 更新 Hive 和 SQLite,確保資料一致性
 class DeviceRepositoryImpl implements DeviceRepository {
   final ApiService _api;
   final MqttService _mqtt;
-  final CacheService _cache;
+  final HiveService _hive;
+  final SqliteService _sqlite;
 
   final Logger _logger = Logger();
 
-  DeviceRepositoryImpl(this._api, this._mqtt, this._cache);
+  DeviceRepositoryImpl(this._api, this._mqtt, this._hive, this._sqlite);
 
   @override
   Future<Result<List<Device>>> getDevices() async {
-    // 1. 快取優先策略
-    final cachedResult = await _cache.getDevices();
-    if (cachedResult case Ok(:final value) when value.isNotEmpty) {
-      _logger.d('從快取讀取設備列表 (${value.length} 個設備)');
+    // 1. Hive 快取優先
+    final hiveResult = await _hive.getDevices();
+    if (hiveResult case Ok(:final value) when value.isNotEmpty) {
+      _logger.d('從 Hive 快取讀取設備列表 (${value.length} 個設備)');
 
       // 背景更新 API (不阻塞返回)
       _refreshDevicesInBackground();
@@ -78,8 +84,22 @@ class DeviceRepositoryImpl implements DeviceRepository {
       return Result.ok(value);
     }
 
-    // 2. 快取未命中,呼叫 API
-    _logger.d('快取未命中,從 API 讀取設備列表');
+    // 2. Hive 未命中,嘗試 SQLite 離線資料
+    final sqliteResult = await _sqlite.getDevices();
+    if (sqliteResult case Ok(:final value) when value.isNotEmpty) {
+      _logger.d('從 SQLite 離線資料讀取設備列表 (${value.length} 個設備)');
+
+      // 同步到 Hive 快取
+      await _hive.saveDevices(value);
+
+      // 背景嘗試 API 更新
+      _refreshDevicesInBackground();
+
+      return Result.ok(value);
+    }
+
+    // 3. 本地無資料,呼叫 API
+    _logger.d('本地無資料,從 API 讀取設備列表');
     final responseResult = await _api.get(api_endpoints.devices);
 
     return responseResult.foldAsync(
@@ -88,13 +108,16 @@ class DeviceRepositoryImpl implements DeviceRepository {
         final dtos = jsonList.map((json) => DeviceDto.fromJson(json)).toList();
         final devices = DeviceMapper.toDomainList(dtos);
 
-        // 3. 更新快取
-        await _cache.saveDevices(devices);
-        _logger.d('已更新設備快取 (${devices.length} 個設備)');
+        // 4. 同時寫入 Hive 和 SQLite
+        await Future.wait([
+          _hive.saveDevices(devices),
+          _sqlite.saveDevices(devices),
+        ]);
+        _logger.d('已更新 Hive + SQLite (${devices.length} 個設備)');
 
         return Result.ok(devices);
       },
-      onError: (error) async => _fallbackToDevicesCacheResult(error),
+      onError: (error) async => _fallbackToSqliteResult(error),
     );
   }
 
@@ -105,15 +128,24 @@ class DeviceRepositoryImpl implements DeviceRepository {
       return const Result.error(ValidationException('設備 ID 不可為空'));
     }
 
-    // 2. 嘗試從快取讀取
-    final cachedResult = await _cache.getDevice(id);
-    if (cachedResult case Ok(:final value)) {
-      _logger.d('從快取讀取設備: $id');
+    // 2. 嘗試從 Hive 快取讀取
+    final hiveResult = await _hive.getDevice(id);
+    if (hiveResult case Ok(:final value)) {
+      _logger.d('從 Hive 快取讀取設備: $id');
       return Result.ok(value);
     }
 
-    // 3. 快取未命中,呼叫 API
-    _logger.d('快取未命中,從 API 讀取設備: $id');
+    // 3. 嘗試從 SQLite 讀取
+    final sqliteResult = await _sqlite.getDevice(id);
+    if (sqliteResult case Ok(:final value)) {
+      _logger.d('從 SQLite 讀取設備: $id');
+      // 同步到 Hive
+      await _hive.updateDevice(value);
+      return Result.ok(value);
+    }
+
+    // 4. 本地未命中,呼叫 API
+    _logger.d('本地未命中,從 API 讀取設備: $id');
     final responseResult = await _api.get('${api_endpoints.devices}/$id');
 
     return responseResult.foldAsync(
@@ -121,8 +153,11 @@ class DeviceRepositoryImpl implements DeviceRepository {
         final dto = DeviceDto.fromJson(response.data);
         final device = DeviceMapper.toDomain(dto);
 
-        // 4. 更新快取
-        await _cache.updateDevice(device);
+        // 5. 同時更新 Hive 和 SQLite
+        await Future.wait([
+          _hive.updateDevice(device),
+          _sqlite.updateDevice(device),
+        ]);
 
         return Result.ok(device);
       },
@@ -196,8 +231,11 @@ class DeviceRepositoryImpl implements DeviceRepository {
         final dto = DeviceDto.fromJson(response.data);
         final updatedDevice = DeviceMapper.toDomain(dto);
 
-        // 4. 更新快取
-        await _cache.updateDevice(updatedDevice);
+        // 4. 同時更新 Hive 和 SQLite
+        await Future.wait([
+          _hive.updateDevice(updatedDevice),
+          _sqlite.updateDevice(updatedDevice),
+        ]);
         _logger.d('設備開關已切換: $id (新狀態: ${updatedDevice.isOn})');
 
         return Result.ok(updatedDevice);
@@ -225,8 +263,11 @@ class DeviceRepositoryImpl implements DeviceRepository {
         final updatedDto = DeviceDto.fromJson(response.data);
         final updatedDevice = DeviceMapper.toDomain(updatedDto);
 
-        // 2. 更新快取
-        await _cache.updateDevice(updatedDevice);
+        // 2. 同時更新 Hive 和 SQLite
+        await Future.wait([
+          _hive.updateDevice(updatedDevice),
+          _sqlite.updateDevice(updatedDevice),
+        ]);
         _logger.d('設備已更新: ${device.id}');
 
         return Result.ok(updatedDevice);
@@ -254,8 +295,11 @@ class DeviceRepositoryImpl implements DeviceRepository {
 
     return responseResult.foldAsync(
       onOk: (_) async {
-        // 3. 從快取移除設備
-        await _cache.removeDevice(id);
+        // 3. 從 Hive 和 SQLite 移除設備
+        await Future.wait([
+          _hive.removeDevice(id),
+          _sqlite.removeDevice(id),
+        ]);
         _logger.d('設備已刪除: $id');
         return const Result.ok(null);
       },
@@ -274,8 +318,12 @@ class DeviceRepositoryImpl implements DeviceRepository {
         final dtos = jsonList.map((json) => DeviceDto.fromJson(json)).toList();
         final devices = DeviceMapper.toDomainList(dtos);
 
-        await _cache.saveDevices(devices);
-        _logger.d('背景更新快取完成 (${devices.length} 個設備)');
+        // 同時更新 Hive 和 SQLite
+        await Future.wait([
+          _hive.saveDevices(devices),
+          _sqlite.saveDevices(devices),
+        ]);
+        _logger.d('背景更新 Hive + SQLite 完成 (${devices.length} 個設備)');
       } else if (result case Error(:final error)) {
         _logger.w('背景更新失敗: $error');
       }
@@ -286,8 +334,8 @@ class DeviceRepositoryImpl implements DeviceRepository {
   ///
   /// 策略:
   /// 1. 解析 MQTT payload 為 DeviceDto
-  /// 2. 與快取中的完整資料合併 (MQTT 僅提供部分欄位)
-  /// 3. 更新快取
+  /// 2. 與 Hive 快取中的完整資料合併 (MQTT 僅提供部分欄位)
+  /// 3. 更新 Hive 和 SQLite
   /// 4. 返回合併後的完整設備物件
   Future<Device> _processMqttUpdate(MqttMessage message) async {
     try {
@@ -297,9 +345,9 @@ class DeviceRepositoryImpl implements DeviceRepository {
 
       _logger.d('收到 MQTT 設備更新: ${mqttDevice.id}');
 
-      // 2. 從快取讀取完整資料
-      final cachedResult = await _cache.getDevice(mqttDevice.id);
-      final cached = cachedResult.fold(
+      // 2. 從 Hive 快取讀取完整資料
+      final hiveResult = await _hive.getDevice(mqttDevice.id);
+      final cached = hiveResult.fold(
         onOk: (device) => device,
         onError: (_) => null,
       );
@@ -309,8 +357,11 @@ class DeviceRepositoryImpl implements DeviceRepository {
           ? _mergeDeviceData(cached, mqttDevice)
           : mqttDevice;
 
-      // 4. 更新快取
-      await _cache.updateDevice(merged);
+      // 4. 同時更新 Hive 和 SQLite
+      await Future.wait([
+        _hive.updateDevice(merged),
+        _sqlite.updateDevice(merged),
+      ]);
 
       return merged;
     } catch (e) {
@@ -351,15 +402,15 @@ class DeviceRepositoryImpl implements DeviceRepository {
     );
   }
 
-  /// 在 API 失敗時回退到過期快取,若無快取則返回錯誤。
-  Future<Result<List<Device>>> _fallbackToDevicesCacheResult(
+  /// 在 API 失敗時回退到 SQLite 離線資料,若無資料則返回錯誤。
+  Future<Result<List<Device>>> _fallbackToSqliteResult(
     Exception error,
   ) async {
-    _logger.w('API 讀取失敗,嘗試使用過期快取: $error');
-    final staleCacheResult = await _cache.getDevices();
+    _logger.w('API 讀取失敗,嘗試使用 SQLite 離線資料: $error');
+    final sqliteResult = await _sqlite.getDevices();
 
-    if (staleCacheResult case Ok(:final value) when value.isNotEmpty) {
-      _logger.d('使用過期快取 (${value.length} 個設備)');
+    if (sqliteResult case Ok(:final value) when value.isNotEmpty) {
+      _logger.d('使用 SQLite 離線資料 (${value.length} 個設備)');
       return Result.ok(value);
     }
 

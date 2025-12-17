@@ -1,6 +1,6 @@
 /// 場景 Repository 實作
 ///
-/// 提供場景資料存取功能,整合 API、快取服務與設備驗證功能
+/// 提供場景資料存取功能,整合 REST API、本地儲存與設備驗證功能
 library;
 
 import 'package:home_flow/config/constants/api_endpoints.dart' as api_endpoints;
@@ -8,7 +8,8 @@ import 'package:home_flow/data/models/dto/scene_dto.dart';
 import 'package:home_flow/data/models/mappers/scene_mapper.dart';
 import 'package:home_flow/data/repositories/device_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/scene.dart';
 import 'package:home_flow/domain/repositories/device_repository.dart';
@@ -23,40 +24,45 @@ part 'scene_repository_impl.g.dart';
 ///
 /// 提供 SceneRepository 實作實例
 ///
-/// 此 Provider 為異步,因為依賴 CacheService 和 DeviceRepository 的異步初始化
+/// 此 Provider 為異步,因為依賴 HiveService、SqliteService 和 DeviceRepository 的異步初始化
 ///
-/// 使用 `.future` 確保所有依賴完成初始化後才建立 Repository
+/// 使用 `ref.watch(xxxProvider.future)` 確保服務完成初始化後才建立 Repository
 @riverpod
 Future<SceneRepository> sceneRepository(Ref ref) async {
   // 所有 ref.watch 調用在 await 之前（同步執行），避免 async gap 中存取 ref
-  final cacheServiceFuture = ref.watch(cacheServiceProvider.future);
+  final hiveServiceFuture = ref.watch(hiveServiceProvider.future);
+  final sqliteServiceFuture = ref.watch(sqliteServiceProvider.future);
   final deviceRepositoryFuture = ref.watch(deviceRepositoryProvider.future);
   final apiService = ref.watch(apiServiceProvider);
 
   // 使用 Future.wait 並行等待，只有一個 await 點
   final results = await Future.wait([
-    cacheServiceFuture,
+    hiveServiceFuture,
+    sqliteServiceFuture,
     deviceRepositoryFuture,
   ]);
 
   return SceneRepositoryImpl(
     apiService,
-    results[0] as CacheService,
-    results[1] as DeviceRepository,
+    results[0] as HiveService,
+    results[1] as SqliteService,
+    results[2] as DeviceRepository,
   );
 }
 
 /// 場景資料儲存庫實作
 ///
-/// 整合 3 個服務提供完整的場景資料存取功能:
+/// 整合 4 個服務提供完整的場景資料存取功能:
 /// - ApiService: REST API 讀取/執行場景
-/// - CacheService: 本地快取 (TTL: 10 分鐘)
+/// - HiveService: Hive 快取層
+/// - SqliteService: SQLite 離線持久化
 /// - DeviceRepository: 設備驗證
 ///
-/// 快取策略:
-/// 1. 快取優先:優先返回有效快取,並在背景更新 API
-/// 2. 快取未命中:呼叫 API 並更新快取
-/// 3. API 失敗 Fallback:返回過期快取 (若存在)
+/// 儲存策略:
+/// 1. Hive 快取優先:優先返回 Hive 快取,並在背景更新 API
+/// 2. Hive 未命中:嘗試 SQLite 離線資料
+/// 3. SQLite 未命中:呼叫 API 並同時寫入 Hive 和 SQLite
+/// 4. API 失敗 Fallback:返回 SQLite 離線資料 (若存在)
 ///
 /// 場景執行策略:
 /// 1. 直接呼叫 API 執行場景 (伺服器端處理動作序列)
@@ -64,19 +70,20 @@ Future<SceneRepository> sceneRepository(Ref ref) async {
 /// 3. 處理場景不存在、設備離線等錯誤情況
 class SceneRepositoryImpl implements SceneRepository {
   final ApiService _api;
-  final CacheService _cache;
+  final HiveService _hive;
+  final SqliteService _sqlite;
   final DeviceRepository _deviceRepo;
 
   final Logger _logger = Logger();
 
-  SceneRepositoryImpl(this._api, this._cache, this._deviceRepo);
+  SceneRepositoryImpl(this._api, this._hive, this._sqlite, this._deviceRepo);
 
   @override
   Future<Result<List<Scene>>> getScenes() async {
-    // 1. 快取優先策略
-    final cachedResult = await _cache.getScenes();
-    if (cachedResult case Ok(:final value) when value.isNotEmpty) {
-      _logger.d('從快取讀取場景列表 (${value.length} 個場景)');
+    // 1. Hive 快取優先
+    final hiveResult = await _hive.getScenes();
+    if (hiveResult case Ok(:final value) when value.isNotEmpty) {
+      _logger.d('從 Hive 快取讀取場景列表 (${value.length} 個場景)');
 
       // 背景更新 API (不阻塞返回)
       _refreshScenesInBackground();
@@ -84,8 +91,22 @@ class SceneRepositoryImpl implements SceneRepository {
       return Result.ok(value);
     }
 
-    // 2. 快取未命中,呼叫 API
-    _logger.d('快取未命中,從 API 讀取場景列表');
+    // 2. Hive 未命中,嘗試 SQLite 離線資料
+    final sqliteResult = await _sqlite.getScenes();
+    if (sqliteResult case Ok(:final value) when value.isNotEmpty) {
+      _logger.d('從 SQLite 離線資料讀取場景列表 (${value.length} 個場景)');
+
+      // 同步到 Hive 快取
+      await _hive.saveScenes(value);
+
+      // 背景嘗試 API 更新
+      _refreshScenesInBackground();
+
+      return Result.ok(value);
+    }
+
+    // 3. 本地無資料,呼叫 API
+    _logger.d('本地無資料,從 API 讀取場景列表');
     final responseResult = await _api.get(api_endpoints.scenes);
 
     return responseResult.foldAsync(
@@ -93,16 +114,19 @@ class SceneRepositoryImpl implements SceneRepository {
         try {
           final scenes = _mapScenes(response.data);
 
-          // 3. 更新快取
-          await _cache.saveScenes(scenes);
-          _logger.d('已更新場景快取 (${scenes.length} 個場景)');
+          // 4. 同時寫入 Hive 和 SQLite
+          await Future.wait([
+            _hive.saveScenes(scenes),
+            _sqlite.saveScenes(scenes),
+          ]);
+          _logger.d('已更新 Hive + SQLite (${scenes.length} 個場景)');
 
           return Result.ok(scenes);
         } on DomainException catch (e) {
-          return _fallbackToCacheResult(e);
+          return _fallbackToSqliteResult(e);
         }
       },
-      onError: (error) async => _fallbackToCacheResult(error),
+      onError: (error) async => _fallbackToSqliteResult(error),
     );
   }
 
@@ -113,17 +137,30 @@ class SceneRepositoryImpl implements SceneRepository {
       return const Result.error(ValidationException('場景 ID 不可為空'));
     }
 
-    // 2. 先查快取
-    final cachedResult = await _cache.getScenes();
-    if (cachedResult case Ok(:final value)) {
+    // 2. 嘗試從 Hive 快取讀取
+    final hiveResult = await _hive.getScenes();
+    if (hiveResult case Ok(:final value)) {
       final scene = value.where((s) => s.id == id).firstOrNull;
       if (scene != null) {
-        _logger.d('從快取讀取場景: $id');
+        _logger.d('從 Hive 快取讀取場景: $id');
         return Result.ok(scene);
       }
     }
 
-    // 3. 查 API (從完整列表中篩選)
+    // 3. 嘗試從 SQLite 讀取
+    final sqliteResult = await _sqlite.getScenes();
+    if (sqliteResult case Ok(:final value)) {
+      final scene = value.where((s) => s.id == id).firstOrNull;
+      if (scene != null) {
+        _logger.d('從 SQLite 讀取場景: $id');
+        // 同步到 Hive
+        await _hive.saveScenes(value);
+        return Result.ok(scene);
+      }
+    }
+
+    // 4. 本地未命中,查 API (從完整列表中篩選)
+    _logger.d('本地未命中,從 API 讀取場景: $id');
     final result = await getScenes();
     if (result case Error(:final error)) {
       return Result.error(error);
@@ -154,13 +191,11 @@ class SceneRepositoryImpl implements SceneRepository {
         try {
           final createdScene = _mapScenes([response.data]).first;
 
-          // 更新快取
-          final currentScenesResult = await _cache.getScenes();
-          final currentScenes = currentScenesResult.fold(
-            onOk: (scenes) => scenes,
-            onError: (_) => <Scene>[],
-          );
-          await _cache.saveScenes([...currentScenes, createdScene]);
+          // 清除 Hive 和 SQLite 快取 (因為列表已變更)
+          await Future.wait([
+            _hive.clearScenes(),
+            _sqlite.clearScenes(),
+          ]);
 
           _logger.d('場景建立成功: ${scene.name}');
           return Result.ok(createdScene);
@@ -193,16 +228,20 @@ class SceneRepositoryImpl implements SceneRepository {
         try {
           final updatedScene = _mapScenes([response.data]).first;
 
-          // 更新快取
-          final currentScenesResult = await _cache.getScenes();
-          final currentScenes = currentScenesResult.fold(
+          // 更新 Hive 和 SQLite 快取
+          final hiveResult = await _hive.getScenes();
+          final currentScenes = hiveResult.fold(
             onOk: (scenes) => scenes,
             onError: (_) => <Scene>[],
           );
           final updatedList = currentScenes
               .map((s) => s.id == scene.id ? updatedScene : s)
               .toList();
-          await _cache.saveScenes(updatedList);
+
+          await Future.wait([
+            _hive.saveScenes(updatedList),
+            _sqlite.saveScenes(updatedList),
+          ]);
 
           _logger.d('場景更新成功: ${scene.name}');
           return Result.ok(updatedScene);
@@ -229,14 +268,18 @@ class SceneRepositoryImpl implements SceneRepository {
 
     return deleteResult.foldAsync(
       onOk: (_) async {
-        // 更新快取
-        final scenesResult = await _cache.getScenes();
-        final scenes = scenesResult.fold(
+        // 從 Hive 和 SQLite 刪除
+        final hiveResult = await _hive.getScenes();
+        final scenes = hiveResult.fold(
           onOk: (s) => s,
           onError: (_) => <Scene>[],
         );
         final updatedList = scenes.where((s) => s.id != id).toList();
-        await _cache.saveScenes(updatedList);
+
+        await Future.wait([
+          _hive.saveScenes(updatedList),
+          _sqlite.saveScenes(updatedList),
+        ]);
 
         _logger.d('場景刪除成功: $id');
         return const Result.ok(null);
@@ -354,8 +397,13 @@ class SceneRepositoryImpl implements SceneRepository {
       if (result case Ok(:final value)) {
         try {
           final scenes = _mapScenes(value.data);
-          await _cache.saveScenes(scenes);
-          _logger.d('背景更新快取完成 (${scenes.length} 個場景)');
+
+          // 同時更新 Hive 和 SQLite
+          await Future.wait([
+            _hive.saveScenes(scenes),
+            _sqlite.saveScenes(scenes),
+          ]);
+          _logger.d('背景更新 Hive + SQLite 完成 (${scenes.length} 個場景)');
         } catch (e) {
           _logger.w('背景更新失敗: $e');
         }
@@ -405,13 +453,13 @@ class SceneRepositoryImpl implements SceneRepository {
     return SceneMapper.toDomainList(dtos);
   }
 
-  /// 在 API 失敗時回退到過期快取,若無快取則返回錯誤。
-  Future<Result<List<Scene>>> _fallbackToCacheResult(Exception error) async {
-    _logger.w('API 讀取失敗,嘗試使用過期快取: $error');
-    final staleCacheResult = await _cache.getScenes();
+  /// 在 API 失敗時回退到 SQLite 離線資料,若無資料則返回錯誤。
+  Future<Result<List<Scene>>> _fallbackToSqliteResult(Exception error) async {
+    _logger.w('API 讀取失敗,嘗試使用 SQLite 離線資料: $error');
+    final sqliteResult = await _sqlite.getScenes();
 
-    if (staleCacheResult case Ok(:final value) when value.isNotEmpty) {
-      _logger.d('使用過期快取 (${value.length} 個場景)');
+    if (sqliteResult case Ok(:final value) when value.isNotEmpty) {
+      _logger.d('使用 SQLite 離線資料 (${value.length} 個場景)');
       return Result.ok(value);
     }
 

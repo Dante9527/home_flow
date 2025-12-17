@@ -14,7 +14,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_flow/data/repositories/room_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_message.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
@@ -25,17 +26,24 @@ import 'package:mockito/mockito.dart';
 
 import 'room_repository_impl_test.mocks.dart';
 
-@GenerateMocks([ApiService, MqttService, CacheService])
+@GenerateNiceMocks([
+  MockSpec<ApiService>(),
+  MockSpec<MqttService>(),
+  MockSpec<HiveService>(),
+  MockSpec<SqliteService>(),
+])
 void main() {
   late RoomRepositoryImpl repository;
   late MockApiService mockApi;
   late MockMqttService mockMqtt;
-  late MockCacheService mockCache;
+  late MockHiveService mockHive;
+  late MockSqliteService mockSqlite;
 
   setUp(() {
     mockApi = MockApiService();
     mockMqtt = MockMqttService();
-    mockCache = MockCacheService();
+    mockHive = MockHiveService();
+    mockSqlite = MockSqliteService();
 
     // 提供 dummy values,避免 MissingDummyValueError
     provideDummy<Result<List<Room>>>(Result.ok([]));
@@ -47,7 +55,7 @@ void main() {
       Result.ok(Response(requestOptions: RequestOptions(path: ''))),
     );
 
-    repository = RoomRepositoryImpl(mockApi, mockMqtt, mockCache);
+    repository = RoomRepositoryImpl(mockApi, mockMqtt, mockHive, mockSqlite);
   });
 
   group('RoomRepositoryImpl - getRooms', () {
@@ -74,7 +82,7 @@ void main() {
 
     test('快取命中:應該從快取讀取房間列表並在背景更新', () async {
       // Arrange
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -85,7 +93,7 @@ void main() {
         ),
       );
       // 為背景更新添加 stub
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       // Act
       final result = await repository.getRooms();
@@ -97,12 +105,12 @@ void main() {
       expect(rooms[0].id, 'room-1');
       expect(rooms[0].name, '客廳');
       expect(rooms[1].id, 'room-2');
-      verify(mockCache.getRooms()).called(1);
+      verify(mockHive.getRooms()).called(1);
     });
 
     test('快取未命中:應該從 API 讀取並更新快取', () async {
       // Arrange
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -122,7 +130,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       // Act
       final result = await repository.getRooms();
@@ -133,15 +141,15 @@ void main() {
       expect(rooms, hasLength(1));
       expect(rooms[0].id, 'room-1');
       expect(rooms[0].name, '客廳');
-      verify(mockCache.getRooms()).called(1);
+      verify(mockHive.getRooms()).called(1);
       verify(mockApi.get(any)).called(1);
-      verify(mockCache.saveRooms(any)).called(1);
+      verify(mockHive.saveRooms(any)).called(1);
     });
 
     test('API 失敗:應該 Fallback 到過期快取', () async {
       // 使用計數器按順序返回不同值
       var callCount = 0;
-      when(mockCache.getRooms()).thenAnswer((_) async {
+      when(mockHive.getRooms()).thenAnswer((_) async {
         callCount++;
         if (callCount == 1) return Result.ok([]); // 第一次: 空快取
         return Result.ok(testRooms); // 第二次: 過期快取
@@ -156,12 +164,12 @@ void main() {
       final rooms = (result as Ok<List<Room>>).value;
       expect(rooms, hasLength(2));
       expect(rooms[0].id, 'room-1');
-      verify(mockCache.getRooms()).called(2);
+      verify(mockHive.getRooms()).called(2);
       verify(mockApi.get(any)).called(1);
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok([]));
       when(
         mockApi.get(any),
       ).thenAnswer((_) async => Result.error(ConnectivityException('連線逾時')));
@@ -192,8 +200,8 @@ void main() {
     test('MQTT 訊息處理:應該正確更新房間統計', () async {
       when(mockMqtt.isConnected).thenReturn(true);
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttStream = Stream.fromIterable([
         MqttMessage(
@@ -209,7 +217,7 @@ void main() {
       expect(updatedRooms, hasLength(1));
       expect(updatedRooms[0].activeCount, 2);
       expect(updatedRooms[0].offlineCount, 1);
-      verify(mockCache.saveRooms(any)).called(1);
+      verify(mockHive.saveRooms(any)).called(1);
     });
 
     test('MQTT 連線失敗:應該嘗試重新連線', () async {
@@ -255,8 +263,8 @@ void main() {
     test('房間 ID 不存在:應該忽略無法匹配的更新', () async {
       when(mockMqtt.isConnected).thenReturn(true);
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttStream = Stream.fromIterable([
         MqttMessage(
@@ -271,14 +279,14 @@ void main() {
 
       expect(rooms, hasLength(1));
       expect(rooms[0].activeCount, 1); // 保持原值
-      verify(mockCache.getRooms()).called(1);
+      verify(mockHive.getRooms()).called(1);
     });
 
     test('Telemetry 主題應被處理', () async {
       when(mockMqtt.isConnected).thenReturn(true);
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttStream = Stream.fromIterable([
         MqttMessage(
@@ -295,8 +303,8 @@ void main() {
     test('MQTT 更新缺少 active_count 時沿用快取值', () async {
       when(mockMqtt.isConnected).thenReturn(true);
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttStream = Stream.fromIterable([
         MqttMessage(
@@ -314,8 +322,8 @@ void main() {
     test('MQTT 訊息解析失敗應拋出 ConnectivityException', () async {
       when(mockMqtt.isConnected).thenReturn(true);
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
-      when(mockCache.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok(testRooms));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
       final mqttStream = Stream.fromIterable([
         MqttMessage(topic: 'rooms/room-1/status', payload: 'not-json'),
       ]);
@@ -331,10 +339,10 @@ void main() {
       when(mockMqtt.isConnected).thenReturn(true);
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
       // 模擬快取返回錯誤
-      when(mockCache.getRooms()).thenAnswer(
+      when(mockHive.getRooms()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取失敗')),
       );
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttStream = Stream.fromIterable([
         MqttMessage(
@@ -349,7 +357,7 @@ void main() {
 
       // 快取錯誤時使用空列表，找不到 room-1，因此返回空列表
       expect(rooms, isEmpty);
-      verify(mockCache.getRooms()).called(1);
+      verify(mockHive.getRooms()).called(1);
     });
   });
 
@@ -365,7 +373,7 @@ void main() {
 
     test('快取命中:應該從快取讀取單一房間', () async {
       when(
-        mockCache.getRoom('room-1'),
+        mockHive.getRoom('room-1'),
       ).thenAnswer((_) async => Result.ok(testRoom));
 
       final result = await repository.getRoom('room-1');
@@ -375,13 +383,13 @@ void main() {
       expect(room.id, 'room-1');
       expect(room.name, '客廳');
       expect(room.deviceIds.length, 2);
-      verify(mockCache.getRoom('room-1')).called(1);
+      verify(mockHive.getRoom('room-1')).called(1);
       verifyNever(mockApi.get(any));
     });
 
     test('快取未命中:應該從 API 讀取並更新快取', () async {
       when(
-        mockCache.getRoom('room-1'),
+        mockHive.getRoom('room-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('未找到')));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -400,7 +408,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.updateRoom(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateRoom(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getRoom('room-1');
 
@@ -408,14 +416,14 @@ void main() {
       final room = (result as Ok<Room>).value;
       expect(room.id, 'room-1');
       expect(room.name, '客廳');
-      verify(mockCache.getRoom('room-1')).called(1);
+      verify(mockHive.getRoom('room-1')).called(1);
       verify(mockApi.get(any)).called(1);
-      verify(mockCache.updateRoom(any)).called(1);
+      verify(mockHive.updateRoom(any)).called(1);
     });
 
     test('房間不存在:應該拋出 NotFoundException', () async {
       when(
-        mockCache.getRoom('invalid-id'),
+        mockHive.getRoom('invalid-id'),
       ).thenAnswer((_) async => Result.error(NotFoundException('未找到')));
       when(
         mockApi.get(any),
@@ -432,7 +440,7 @@ void main() {
 
     test('API 失敗:應該拋出 NotFoundException', () async {
       when(
-        mockCache.getRoom('room-1'),
+        mockHive.getRoom('room-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('未找到')));
       when(
         mockApi.get(any),
@@ -476,7 +484,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.clearRooms()).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.clearRooms()).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.addRoom(testRoom);
 
@@ -485,7 +493,7 @@ void main() {
       expect(room.id, 'room-new');
       expect(room.name, '主臥室');
       verify(mockApi.post(any, data: anyNamed('data'))).called(1);
-      verify(mockCache.clearRooms()).called(1);
+      verify(mockHive.clearRooms()).called(1);
     });
 
     test('房間名稱為空:Domain 模型應該在建構時拋出 AssertionError', () async {
@@ -539,7 +547,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.updateRoom(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateRoom(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.updateRoom(testRoom);
 
@@ -548,7 +556,7 @@ void main() {
       expect(room.id, 'room-1');
       expect(room.name, '客廳 (已更新)');
       verify(mockApi.put(any, data: anyNamed('data'))).called(1);
-      verify(mockCache.updateRoom(any)).called(1);
+      verify(mockHive.updateRoom(any)).called(1);
     });
 
     test('房間名稱為空:Domain 模型應該在建構時拋出 AssertionError', () async {
@@ -614,7 +622,7 @@ void main() {
         offlineCount: 0,
       );
       when(
-        mockCache.getRooms(),
+        mockHive.getRooms(),
       ).thenAnswer((_) async => Result.ok([cachedRoom]));
       when(
         mockApi.get(any),
@@ -639,7 +647,7 @@ void main() {
         ),
       );
       when(
-        mockCache.deleteRoom('room-1'),
+        mockHive.deleteRoom('room-1'),
       ).thenAnswer((_) async => Result.ok(null));
 
       // Act
@@ -648,7 +656,7 @@ void main() {
       // Assert
       expect(result.isOk, isTrue);
       verify(mockApi.delete(any)).called(1);
-      verify(mockCache.deleteRoom('room-1')).called(1);
+      verify(mockHive.deleteRoom('room-1')).called(1);
     });
 
     test('房間不存在:應該拋出 NotFoundException', () async {
@@ -695,7 +703,7 @@ void main() {
   });
 
   test('快取命中時背景更新失敗應忽略', () async {
-    when(mockCache.getRooms()).thenAnswer(
+    when(mockHive.getRooms()).thenAnswer(
       (_) async => Result.ok([
         const Room(
           id: 'room-1',
@@ -724,7 +732,7 @@ void main() {
       when(mockMqtt.subscribe(any, any)).thenAnswer((_) async {});
 
       // 快取只有 room-1，MQTT 更新 room-2 (不存在的房間)
-      when(mockCache.getRooms()).thenAnswer(
+      when(mockHive.getRooms()).thenAnswer(
         (_) async => Result.ok([
           const Room(
             id: 'room-1',
@@ -736,7 +744,7 @@ void main() {
           ),
         ]),
       );
-      when(mockCache.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttStream = Stream.fromIterable([
         MqttMessage(
@@ -814,7 +822,7 @@ void main() {
 
     test('getRooms - API 拋出 DomainException 應 fallback 到過期快取', () async {
       var callCount = 0;
-      when(mockCache.getRooms()).thenAnswer((_) async {
+      when(mockHive.getRooms()).thenAnswer((_) async {
         callCount++;
         if (callCount == 1) return Result.ok([]);
         return Result.ok(testRooms);
@@ -830,12 +838,12 @@ void main() {
       final rooms = (result as Ok<List<Room>>).value;
       expect(rooms, hasLength(1));
       expect(rooms[0].id, 'room-1');
-      verify(mockCache.getRooms()).called(2);
+      verify(mockHive.getRooms()).called(2);
     });
 
     test('getRoom - API 拋出 DomainException 應返回該錯誤', () async {
       when(
-        mockCache.getRoom('room-1'),
+        mockHive.getRoom('room-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('未找到')));
       when(
         mockApi.get(any),

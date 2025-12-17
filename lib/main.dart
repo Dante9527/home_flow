@@ -18,7 +18,8 @@ import 'data/repositories/fake_room_repository.dart';
 import 'data/repositories/fake_scene_repository.dart';
 import 'data/repositories/room_repository_impl.dart';
 import 'data/repositories/scene_repository_impl.dart';
-import 'data/services/local/cache_service.dart';
+import 'data/services/local/hive_service.dart';
+import 'data/services/local/sqlite_service.dart';
 import 'data/services/local/token_storage_service.dart';
 
 /// 應用程式主入口
@@ -46,8 +47,9 @@ Future<void> main() async {
             final tokenStorage = await ref.watch(
               tokenStorageServiceProvider.future,
             );
-            final cache = await ref.watch(cacheServiceProvider.future);
-            return FakeAuthRepository(tokenStorage, cache);
+            final hive = await ref.watch(hiveServiceProvider.future);
+            final sqlite = await ref.watch(sqliteServiceProvider.future);
+            return FakeAuthRepository(tokenStorage, hive, sqlite);
           }),
           // 設備 (異步 Provider)
           deviceRepositoryProvider.overrideWith(

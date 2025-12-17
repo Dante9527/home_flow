@@ -17,7 +17,8 @@ import 'package:home_flow/config/constants/api_endpoints.dart' as api_endpoints;
 import 'package:home_flow/data/repositories/auth_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
 import 'package:home_flow/data/services/auth/token_refresh_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/local/token_storage_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/auth_tokens.dart';
@@ -91,6 +92,58 @@ class _MemoryTokenStorage extends TokenStorageService {
   }
 }
 
+/// 測試用記憶體 HiveService (僅實作 User 相關方法)
+class _MemoryHiveService extends HiveService {
+  User? _user;
+
+  @override
+  Future<Result<void>> init() async => const Result.ok(null);
+
+  @override
+  Future<Result<User>> getUser() async {
+    if (_user != null) return Result.ok(_user!);
+    return const Result.error(NotFoundException('未找到使用者'));
+  }
+
+  @override
+  Future<Result<void>> saveUser(User user) async {
+    _user = user;
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<void>> clearUser() async {
+    _user = null;
+    return const Result.ok(null);
+  }
+}
+
+/// 測試用記憶體 SqliteService (僅實作 User 相關方法)
+class _MemorySqliteService extends SqliteService {
+  User? _user;
+
+  @override
+  Future<Result<void>> init() async => const Result.ok(null);
+
+  @override
+  Future<Result<User>> getUser() async {
+    if (_user != null) return Result.ok(_user!);
+    return const Result.error(NotFoundException('未找到使用者'));
+  }
+
+  @override
+  Future<Result<void>> saveUser(User user) async {
+    _user = user;
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<void>> clearUser() async {
+    _user = null;
+    return const Result.ok(null);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -98,7 +151,8 @@ void main() {
     late MockApiService api;
     late MockTokenRefreshService tokenRefresh;
     late _MemoryTokenStorage tokenStorage;
-    late CacheService cache;
+    late _MemoryHiveService hive;
+    late _MemorySqliteService sqlite;
     late AuthRepositoryImpl repository;
 
     setUp(() async {
@@ -107,9 +161,9 @@ void main() {
       api = MockApiService();
       tokenRefresh = MockTokenRefreshService();
       tokenStorage = _MemoryTokenStorage();
-      cache = CacheService();
-      await cache.init();
-      repository = AuthRepositoryImpl(api, tokenStorage, cache, tokenRefresh);
+      hive = _MemoryHiveService();
+      sqlite = _MemorySqliteService();
+      repository = AuthRepositoryImpl(api, tokenStorage, hive, sqlite, tokenRefresh);
     });
 
     test('login 應儲存使用者與 tokens', () async {
@@ -151,7 +205,7 @@ void main() {
       expect(data.tokens.accessToken, 'at');
       final tokensResult = await tokenStorage.getTokens();
       expect(tokensResult.isOk, isTrue);
-      final userResult = await cache.getUser();
+      final userResult = await hive.getUser();
       expect(userResult.isOk, isTrue);
     });
 
@@ -256,7 +310,7 @@ void main() {
         emailVerified: true,
         createdAt: DateTime.utc(2024, 1, 3),
       );
-      await cache.saveUser(user);
+      await hive.saveUser(user);
 
       final result = await repository.getCurrentUser();
       expect(result!.id, 'cached');
@@ -309,7 +363,7 @@ void main() {
       expect(result!.id, 'u3');
       // 等待非同步的快取保存完成
       await Future.delayed(const Duration(milliseconds: 10));
-      final userResult = await cache.getUser();
+      final userResult = await hive.getUser();
       expect(userResult.isOk, isTrue);
     });
 
@@ -336,7 +390,7 @@ void main() {
       expect(result, isNull);
       final tokensResult = await tokenStorage.getTokens();
       expect(tokensResult.isError, isTrue);
-      final userResult = await cache.getUser();
+      final userResult = await hive.getUser();
       expect(userResult.isError, isTrue);
     });
 
@@ -395,7 +449,8 @@ void main() {
       final throwingRepository = AuthRepositoryImpl(
         api,
         mockTokenStorage,
-        cache,
+        hive,
+        sqlite,
         tokenRefresh,
       );
 
@@ -411,7 +466,7 @@ void main() {
         expiresAt: DateTime.utc(2030, 1, 1),
       );
       await tokenStorage.saveTokens(tokens);
-      await cache.saveUser(
+      await hive.saveUser(
         User(
           id: 'id',
           email: 'mail',
@@ -426,7 +481,7 @@ void main() {
       expect(result.isOk, isTrue);
       final tokensResult = await tokenStorage.getTokens();
       expect(tokensResult.isError, isTrue);
-      final userResult = await cache.getUser();
+      final userResult = await hive.getUser();
       expect(userResult.isError, isTrue);
     });
 
@@ -434,21 +489,23 @@ void main() {
       final fakeApi = MockApiService();
       final fakeTokenRefresh = MockTokenRefreshService();
       final fakeStorage = _MemoryTokenStorage();
-      final fakeCache = CacheService();
-      await fakeCache.init();
+      final fakeHive = _MemoryHiveService();
+      final fakeSqlite = _MemorySqliteService();
 
       final providerContainer = ProviderContainer(
         overrides: [
           apiServiceProvider.overrideWith((_) => fakeApi),
           tokenStorageServiceProvider.overrideWith((_) async => fakeStorage),
-          cacheServiceProvider.overrideWith((_) async => fakeCache),
+          hiveServiceProvider.overrideWith((_) async => fakeHive),
+          sqliteServiceProvider.overrideWith((_) async => fakeSqlite),
           tokenRefreshServiceProvider.overrideWith((_) => fakeTokenRefresh),
         ],
       );
       addTearDown(providerContainer.dispose);
 
       await providerContainer.read(tokenStorageServiceProvider.future);
-      await providerContainer.read(cacheServiceProvider.future);
+      await providerContainer.read(hiveServiceProvider.future);
+      await providerContainer.read(sqliteServiceProvider.future);
 
       final repo = await providerContainer.read(authRepositoryProvider.future);
 
@@ -462,7 +519,8 @@ void main() {
         final throwingRepository = AuthRepositoryImpl(
           api,
           mockTokenStorage,
-          cache,
+          hive,
+          sqlite,
           tokenRefresh,
         );
 
@@ -562,7 +620,8 @@ void main() {
         final throwingRepository = AuthRepositoryImpl(
           api,
           mockTokenStorage,
-          cache,
+          hive,
+          sqlite,
           tokenRefresh,
         );
 
@@ -667,7 +726,8 @@ void main() {
         final throwingRepository = AuthRepositoryImpl(
           api,
           mockTokenStorage,
-          cache,
+          hive,
+          sqlite,
           tokenRefresh,
         );
 
@@ -685,7 +745,8 @@ void main() {
         final throwingRepository = AuthRepositoryImpl(
           api,
           mockTokenStorage,
-          cache,
+          hive,
+          sqlite,
           tokenRefresh,
         );
 
@@ -789,7 +850,8 @@ void main() {
           final throwingRepository = AuthRepositoryImpl(
             api,
             mockTokenStorage,
-            cache,
+            hive,
+            sqlite,
             tokenRefresh,
           );
 
@@ -824,7 +886,8 @@ void main() {
         final throwingRepository = AuthRepositoryImpl(
           api,
           mockTokenStorage,
-          cache,
+          hive,
+          sqlite,
           tokenRefresh,
         );
 
@@ -863,7 +926,8 @@ void main() {
           final throwingRepository = AuthRepositoryImpl(
             api,
             mockTokenStorage,
-            cache,
+            hive,
+            sqlite,
             tokenRefresh,
           );
 
@@ -882,7 +946,8 @@ void main() {
         final throwingRepository = AuthRepositoryImpl(
           api,
           mockTokenStorage,
-          cache,
+          hive,
+          sqlite,
           tokenRefresh,
         );
 

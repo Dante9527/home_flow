@@ -146,6 +146,80 @@ class SqliteService {
     );
   }
 
+  /// 獲取單個設備
+  ///
+  /// 參數:
+  /// - [id] 設備 ID
+  ///
+  /// 返回:
+  /// - [Result.ok] 包含設備
+  /// - [Result.error] 包含 NotFoundException 當找不到時
+  Future<Result<Device>> getDevice(String id) async {
+    final devicesResult = await getDevices();
+    return devicesResult.fold(
+      onOk: (devices) {
+        final device = devices.where((d) => d.id == id).firstOrNull;
+        if (device == null) {
+          return Result.error(NotFoundException('找不到設備: $id'));
+        }
+        return Result.ok(device);
+      },
+      onError: Result.error,
+    );
+  }
+
+  /// 更新單個設備
+  ///
+  /// 參數:
+  /// - [device] 要更新的設備
+  ///
+  /// 返回:
+  /// - [Result.ok] 當更新成功時
+  /// - [Result.error] 當更新失敗時
+  Future<Result<void>> updateDevice(Device device) async {
+    final devicesResult = await getDevices();
+    return devicesResult.foldAsync(
+      onOk: (devices) async {
+        final index = devices.indexWhere((d) => d.id == device.id);
+        if (index != -1) {
+          devices[index] = device;
+        } else {
+          devices.add(device);
+        }
+        return saveDevices(devices);
+      },
+      onError: (error) async => Result.error(error),
+    );
+  }
+
+  /// 移除單個設備
+  ///
+  /// 參數:
+  /// - [id] 要移除的設備 ID
+  ///
+  /// 返回:
+  /// - [Result.ok] 當移除成功時
+  /// - [Result.error] 當移除失敗時
+  Future<Result<void>> removeDevice(String id) async {
+    final devicesResult = await getDevices();
+    return devicesResult.foldAsync(
+      onOk: (devices) async {
+        devices.removeWhere((device) => device.id == id);
+        return saveDevices(devices);
+      },
+      onError: (error) async => Result.error(error),
+    );
+  }
+
+  /// 清除設備資料
+  ///
+  /// 返回:
+  /// - [Result.ok] 當清除成功時
+  /// - [Result.error] 當清除失敗時
+  Future<Result<void>> clearDevices() async {
+    return _deleteJson('devices');
+  }
+
   // ============== Room ==============
 
   /// 儲存房間列表
@@ -184,6 +258,80 @@ class SqliteService {
     );
   }
 
+  /// 獲取單個房間
+  ///
+  /// 參數:
+  /// - [id] 房間 ID
+  ///
+  /// 返回:
+  /// - [Result.ok] 包含房間
+  /// - [Result.error] 包含 NotFoundException 當找不到時
+  Future<Result<Room>> getRoom(String id) async {
+    final roomsResult = await getRooms();
+    return roomsResult.fold(
+      onOk: (rooms) {
+        final room = rooms.where((r) => r.id == id).firstOrNull;
+        if (room == null) {
+          return Result.error(NotFoundException('找不到房間: $id'));
+        }
+        return Result.ok(room);
+      },
+      onError: Result.error,
+    );
+  }
+
+  /// 更新單個房間
+  ///
+  /// 參數:
+  /// - [room] 要更新的房間
+  ///
+  /// 返回:
+  /// - [Result.ok] 當更新成功時
+  /// - [Result.error] 當更新失敗時
+  Future<Result<void>> updateRoom(Room room) async {
+    final roomsResult = await getRooms();
+    return roomsResult.foldAsync(
+      onOk: (rooms) async {
+        final index = rooms.indexWhere((r) => r.id == room.id);
+        if (index != -1) {
+          rooms[index] = room;
+        } else {
+          rooms.add(room);
+        }
+        return saveRooms(rooms);
+      },
+      onError: (error) async => Result.error(error),
+    );
+  }
+
+  /// 刪除單個房間
+  ///
+  /// 參數:
+  /// - [id] 要刪除的房間 ID
+  ///
+  /// 返回:
+  /// - [Result.ok] 當刪除成功時
+  /// - [Result.error] 當刪除失敗時
+  Future<Result<void>> deleteRoom(String id) async {
+    final roomsResult = await getRooms();
+    return roomsResult.foldAsync(
+      onOk: (rooms) async {
+        rooms.removeWhere((room) => room.id == id);
+        return saveRooms(rooms);
+      },
+      onError: (error) async => Result.error(error),
+    );
+  }
+
+  /// 清除房間資料
+  ///
+  /// 返回:
+  /// - [Result.ok] 當清除成功時
+  /// - [Result.error] 當清除失敗時
+  Future<Result<void>> clearRooms() async {
+    return _deleteJson('rooms');
+  }
+
   // ============== Scene ==============
 
   /// 儲存場景列表
@@ -220,6 +368,15 @@ class SqliteService {
       },
       onError: Result.error,
     );
+  }
+
+  /// 清除場景資料
+  ///
+  /// 返回:
+  /// - [Result.ok] 當清除成功時
+  /// - [Result.error] 當清除失敗時
+  Future<Result<void>> clearScenes() async {
+    return _deleteJson('scenes');
   }
 
   // ============== Automation ==============
@@ -264,6 +421,15 @@ class SqliteService {
     );
   }
 
+  /// 清除自動化資料
+  ///
+  /// 返回:
+  /// - [Result.ok] 當清除成功時
+  /// - [Result.error] 當清除失敗時
+  Future<Result<void>> clearAutomations() async {
+    return _deleteJson('automations');
+  }
+
   // ============== User ==============
 
   /// 儲存使用者資料
@@ -296,6 +462,36 @@ class SqliteService {
       },
       onError: Result.error,
     );
+  }
+
+  /// 清除使用者資料
+  ///
+  /// 返回:
+  /// - [Result.ok] 當清除成功時
+  /// - [Result.error] 當清除失敗時
+  Future<Result<void>> clearUser() async {
+    return _deleteJson('user');
+  }
+
+  // ============== Clear All ==============
+
+  /// 清除所有資料
+  ///
+  /// 返回:
+  /// - [Result.ok] 當清除成功時
+  /// - [Result.error] 當清除失敗時
+  Future<Result<void>> clearAll() async {
+    try {
+      final db = _db;
+      if (db == null) {
+        return const Result.error(ConnectivityException('SQLite 資料庫未初始化'));
+      }
+
+      await db.delete(_table);
+      return const Result.ok(null);
+    } on Exception catch (e) {
+      return Result.error(ConnectivityException('清除所有資料失敗: $e'));
+    }
   }
 
   // ============== Helpers ==============
@@ -336,6 +532,20 @@ class SqliteService {
       return Result.ok(result.first['value'] as String?);
     } on Exception catch (e) {
       return Result.error(ConnectivityException('讀取 SQLite 失敗: $e'));
+    }
+  }
+
+  Future<Result<void>> _deleteJson(String key) async {
+    try {
+      final db = _db;
+      if (db == null) {
+        return const Result.error(ConnectivityException('SQLite 資料庫未初始化'));
+      }
+
+      await db.delete(_table, where: 'key = ?', whereArgs: [key]);
+      return const Result.ok(null);
+    } on Exception catch (e) {
+      return Result.error(ConnectivityException('刪除 SQLite 資料失敗: $e'));
     }
   }
 

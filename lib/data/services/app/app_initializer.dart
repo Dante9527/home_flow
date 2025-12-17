@@ -7,7 +7,8 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../auth/auth_state_notifier.dart';
-import '../local/cache_service.dart';
+import '../local/hive_service.dart';
+import '../local/sqlite_service.dart';
 import '../local/token_storage_service.dart';
 
 part 'app_initializer.g.dart';
@@ -27,9 +28,10 @@ class InitializationResult {
 ///
 /// 執行應用程式初始化流程，包含：
 /// 1. 初始化 TokenStorageService（SharedPreferences）
-/// 2. 初始化 CacheService（Hive）
-/// 3. 檢查登入狀態
-/// 4. 更新 AuthStateNotifier
+/// 2. 初始化 HiveService（Hive 快取層）
+/// 3. 初始化 SqliteService（SQLite 離線持久化）
+/// 4. 檢查登入狀態
+/// 5. 更新 AuthStateNotifier
 ///
 /// 此 provider 應在 SplashScreen 中被 watch，
 /// 完成後 SplashScreen 會導航到適當的頁面。
@@ -56,17 +58,20 @@ Future<InitializationResult> appInitializer(Ref ref) async {
   // 1. 初始化 Token Storage（等待 SharedPreferences）
   final tokenStorage = await ref.watch(tokenStorageServiceProvider.future);
 
-  // 2. 初始化 Cache Service（等待 Hive）
-  await ref.watch(cacheServiceProvider.future);
+  // 2. 初始化 HiveService（Hive 快取層）
+  await ref.watch(hiveServiceProvider.future);
 
-  // 3. 檢查登入狀態
+  // 3. 初始化 SqliteService（SQLite 離線持久化）
+  await ref.watch(sqliteServiceProvider.future);
+
+  // 4. 檢查登入狀態
   final tokensResult = await tokenStorage.getTokens();
   final isLoggedIn = tokensResult.fold(
     onOk: (tokens) => !tokens.isExpired,
     onError: (_) => false,
   );
 
-  // 4. 更新 AuthStateNotifier（同步狀態）
+  // 5. 更新 AuthStateNotifier（同步狀態）
   final authStateNotifier = ref.read(authStateProvider);
   authStateNotifier.updateStatus(isLoggedIn);
 

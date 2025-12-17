@@ -13,7 +13,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_flow/data/repositories/device_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_message.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
@@ -25,12 +26,18 @@ import 'package:mockito/mockito.dart';
 
 import 'device_repository_impl_test.mocks.dart';
 
-@GenerateMocks([ApiService, MqttService, CacheService])
+@GenerateNiceMocks([
+  MockSpec<ApiService>(),
+  MockSpec<MqttService>(),
+  MockSpec<HiveService>(),
+  MockSpec<SqliteService>(),
+])
 void main() {
   late DeviceRepositoryImpl repository;
   late MockApiService mockApi;
   late MockMqttService mockMqtt;
-  late MockCacheService mockCache;
+  late MockHiveService mockHive;
+  late MockSqliteService mockSqlite;
 
   setUpAll(() {
     // 提供 Result 類型的 dummy 值給 Mockito
@@ -63,8 +70,9 @@ void main() {
   setUp(() {
     mockApi = MockApiService();
     mockMqtt = MockMqttService();
-    mockCache = MockCacheService();
-    repository = DeviceRepositoryImpl(mockApi, mockMqtt, mockCache);
+    mockHive = MockHiveService();
+    mockSqlite = MockSqliteService();
+    repository = DeviceRepositoryImpl(mockApi, mockMqtt, mockHive, mockSqlite);
   });
 
   group('DeviceRepositoryImpl - getDevices', () {
@@ -91,7 +99,7 @@ void main() {
 
     test('快取命中:應該從快取讀取設備並在背景更新', () async {
       when(
-        mockCache.getDevices(),
+        mockHive.getDevices(),
       ).thenAnswer((_) async => Result.ok(testDevices));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -102,7 +110,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getDevices();
 
@@ -111,12 +119,12 @@ void main() {
       expect(devices, hasLength(2));
       expect(devices[0].id, 'device-1');
       expect(devices[1].id, 'device-2');
-      verify(mockCache.getDevices()).called(1);
+      verify(mockHive.getDevices()).called(1);
       // 注意:背景更新會非同步呼叫 API,所以我們不驗證 API 呼叫
     });
 
     test('快取未命中:應該從 API 讀取並更新快取', () async {
-      when(mockCache.getDevices()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getDevices()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -138,7 +146,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getDevices();
 
@@ -147,14 +155,14 @@ void main() {
       expect(devices, hasLength(1));
       expect(devices[0].id, 'device-1');
       expect(devices[0].name, '客廳燈光');
-      verify(mockCache.getDevices()).called(1);
+      verify(mockHive.getDevices()).called(1);
       verify(mockApi.get(any)).called(1);
-      verify(mockCache.saveDevices(any)).called(1);
+      verify(mockHive.saveDevices(any)).called(1);
     });
 
     test('API 失敗 Fallback:應該返回過期快取', () async {
       var callCount = 0;
-      when(mockCache.getDevices()).thenAnswer((_) async {
+      when(mockHive.getDevices()).thenAnswer((_) async {
         callCount++;
         if (callCount == 1) {
           return Result.ok([]); // 第一次:快取無效
@@ -178,11 +186,11 @@ void main() {
       final devices = (result as Ok<List<Device>>).value;
       expect(devices, hasLength(2));
       expect(devices[0].id, 'device-1');
-      verify(mockCache.getDevices()).called(2); // 呼叫兩次
+      verify(mockHive.getDevices()).called(2); // 呼叫兩次
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
-      when(mockCache.getDevices()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getDevices()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
           DioException(
@@ -200,12 +208,12 @@ void main() {
 
     test('快取命中時背景更新失敗應被忽略', () async {
       when(
-        mockCache.getDevices(),
+        mockHive.getDevices(),
       ).thenAnswer((_) async => Result.ok(testDevices));
       when(
         mockApi.get(any),
       ).thenAnswer((_) async => Result.error(Exception('bg fail')));
-      when(mockCache.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getDevices();
 
@@ -229,7 +237,7 @@ void main() {
 
     test('快取命中:應該從快取讀取單個設備', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.ok(testDevice));
 
       final result = await repository.getDevice('device-1');
@@ -238,13 +246,13 @@ void main() {
       final device = (result as Ok<Device>).value;
       expect(device.id, 'device-1');
       expect(device.name, '客廳燈光');
-      verify(mockCache.getDevice('device-1')).called(1);
+      verify(mockHive.getDevice('device-1')).called(1);
       verifyNever(mockApi.get(any));
     });
 
     test('快取未命中:應該從 API 讀取並更新快取', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -266,7 +274,7 @@ void main() {
         ),
       );
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getDevice('device-1');
@@ -274,14 +282,14 @@ void main() {
       expect(result.isOk, isTrue);
       final device = (result as Ok<Device>).value;
       expect(device.id, 'device-1');
-      verify(mockCache.getDevice('device-1')).called(1);
+      verify(mockHive.getDevice('device-1')).called(1);
       verify(mockApi.get(any)).called(1);
-      verify(mockCache.updateDevice(any)).called(1);
+      verify(mockHive.updateDevice(any)).called(1);
     });
 
     test('設備不存在:應該拋出 DioException', () async {
       when(
-        mockCache.getDevice('invalid-id'),
+        mockHive.getDevice('invalid-id'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
@@ -304,7 +312,7 @@ void main() {
 
     test('未知例外:應該返回 Exception', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(
         mockApi.get(any),
@@ -330,7 +338,7 @@ void main() {
 
     test('應該成功切換設備開關狀態', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.ok(originalDevice));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
@@ -352,7 +360,7 @@ void main() {
         ),
       );
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.toggleDevice('device-1');
@@ -361,12 +369,12 @@ void main() {
       final toggledDevice = (result as Ok<Device>).value;
       expect(toggledDevice.isOn, true); // 應該從 false 變為 true
       verify(mockApi.post(any, data: anyNamed('data'))).called(1);
-      verify(mockCache.updateDevice(any)).called(1);
+      verify(mockHive.updateDevice(any)).called(1);
     });
 
     test('切換失敗:應該拋出 ConnectivityException', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.ok(originalDevice));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.error(
@@ -385,7 +393,7 @@ void main() {
 
     test('未知例外:應該拋出 ConnectivityException (toggle)', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.ok(originalDevice));
       when(
         mockApi.post(any, data: anyNamed('data')),
@@ -430,7 +438,7 @@ void main() {
         ),
       );
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.updateDevice(testDevice);
@@ -439,7 +447,7 @@ void main() {
       final updatedDevice = (result as Ok<Device>).value;
       expect(updatedDevice.properties['brightness'], 90);
       verify(mockApi.put(any, data: anyNamed('data'))).called(1);
-      verify(mockCache.updateDevice(any)).called(1);
+      verify(mockHive.updateDevice(any)).called(1);
     });
 
     test('更新失敗:應該拋出 ConnectivityException', () async {
@@ -526,7 +534,7 @@ void main() {
       );
 
       when(mockMqtt.messages).thenAnswer((_) => Stream.value(mqttMessage));
-      when(mockCache.getDevice('device-1')).thenAnswer(
+      when(mockHive.getDevice('device-1')).thenAnswer(
         (_) async => Result.ok(
           Device(
             id: 'device-1',
@@ -540,7 +548,7 @@ void main() {
         ),
       );
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final stream = repository.watchDeviceUpdates();
@@ -549,12 +557,12 @@ void main() {
       expect(device.id, 'device-1');
       expect(device.isOn, true); // 應該更新為 true
       expect(device.connectionStatus, ConnectionStatus.online);
-      verify(mockCache.updateDevice(any)).called(1);
+      verify(mockHive.updateDevice(any)).called(1);
     });
 
     test('Telemetry 主題也應被處理', () async {
       when(mockMqtt.isConnected).thenReturn(true);
-      when(mockCache.getDevice(any)).thenAnswer(
+      when(mockHive.getDevice(any)).thenAnswer(
         (_) async => Result.ok(
           Device(
             id: 'device-1',
@@ -568,7 +576,7 @@ void main() {
         ),
       );
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final telemetry = MqttMessage(
@@ -599,7 +607,7 @@ void main() {
 
     test('合併資料時 MQTT 電量為 100 應保留快取值', () async {
       when(mockMqtt.isConnected).thenReturn(true);
-      when(mockCache.getDevice(any)).thenAnswer(
+      when(mockHive.getDevice(any)).thenAnswer(
         (_) async => Result.ok(
           Device(
             id: 'device-1',
@@ -613,7 +621,7 @@ void main() {
         ),
       );
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final mqttMessage = MqttMessage(
@@ -641,7 +649,7 @@ void main() {
 
     test('getDevice - 通用 Exception 應轉為 NotFoundException', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(
         mockApi.get(any),
@@ -655,7 +663,7 @@ void main() {
 
     test('toggleDevice - getDevice 失敗時應返回錯誤', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
@@ -719,10 +727,10 @@ void main() {
       when(mockMqtt.messages).thenAnswer((_) => Stream.value(mqttMessage));
       // 模擬快取找不到該設備
       when(
-        mockCache.getDevice('device-new'),
+        mockHive.getDevice('device-new'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(
-        mockCache.updateDevice(any),
+        mockHive.updateDevice(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final stream = repository.watchDeviceUpdates();
@@ -733,8 +741,8 @@ void main() {
       expect(device.name, '新設備');
       expect(device.isOn, true);
       expect(device.batteryLevel, 80);
-      verify(mockCache.getDevice('device-new')).called(1);
-      verify(mockCache.updateDevice(any)).called(1);
+      verify(mockHive.getDevice('device-new')).called(1);
+      verify(mockHive.updateDevice(any)).called(1);
     });
   });
 
@@ -743,7 +751,7 @@ void main() {
     () {
       test('API 拋出 ConnectivityException 且無快取時應透傳該異常', () async {
         // 第一次返回空快取,第二次也返回空快取 (fallback)
-        when(mockCache.getDevices()).thenAnswer((_) async => Result.ok([]));
+        when(mockHive.getDevices()).thenAnswer((_) async => Result.ok([]));
 
         // API 直接返回 ConnectivityException
         when(mockApi.get(any)).thenAnswer(
@@ -779,7 +787,7 @@ void main() {
 
     test('getDevices - API 拋出 DomainException 應 fallback 到過期快取', () async {
       var callCount = 0;
-      when(mockCache.getDevices()).thenAnswer((_) async {
+      when(mockHive.getDevices()).thenAnswer((_) async {
         callCount++;
         if (callCount == 1) return Result.ok([]); // 第一次: 空快取
         return Result.ok(testDevices); // 第二次: 過期快取
@@ -795,12 +803,12 @@ void main() {
       final devices = (result as Ok<List<Device>>).value;
       expect(devices, hasLength(1));
       expect(devices[0].id, 'device-1');
-      verify(mockCache.getDevices()).called(2);
+      verify(mockHive.getDevices()).called(2);
     });
 
     test('getDevice - API 拋出 DomainException 應返回該錯誤', () async {
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const AuthenticationException('未授權')),
@@ -826,7 +834,7 @@ void main() {
       );
 
       when(
-        mockCache.getDevice('device-1'),
+        mockHive.getDevice('device-1'),
       ).thenAnswer((_) async => Result.ok(originalDevice));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.error(const AuthenticationException('Token 無效')),

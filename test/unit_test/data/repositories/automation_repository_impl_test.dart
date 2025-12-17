@@ -13,7 +13,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_flow/data/repositories/automation_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/automation.dart';
 import 'package:home_flow/domain/models/enums.dart';
@@ -24,15 +25,22 @@ import 'package:mockito/mockito.dart';
 
 import 'automation_repository_impl_test.mocks.dart';
 
-@GenerateMocks([ApiService, CacheService, Automation])
+@GenerateNiceMocks([
+  MockSpec<ApiService>(),
+  MockSpec<HiveService>(),
+  MockSpec<SqliteService>(),
+  MockSpec<Automation>(),
+])
 void main() {
   late AutomationRepositoryImpl repository;
   late MockApiService mockApi;
-  late MockCacheService mockCache;
+  late MockHiveService mockHive;
+  late MockSqliteService mockSqlite;
 
   setUp(() {
     mockApi = MockApiService();
-    mockCache = MockCacheService();
+    mockHive = MockHiveService();
+    mockSqlite = MockSqliteService();
 
     // 提供 dummy values,避免 MissingDummyValueError
     provideDummy<Result<List<Automation>>>(Result.ok([]));
@@ -59,7 +67,7 @@ void main() {
       Result.ok(Response(requestOptions: RequestOptions(path: ''))),
     );
 
-    repository = AutomationRepositoryImpl(mockApi, mockCache);
+    repository = AutomationRepositoryImpl(mockApi, mockHive, mockSqlite);
   });
 
   group('AutomationRepositoryImpl - getAutomations', () {
@@ -109,7 +117,7 @@ void main() {
 
     test('快取命中:應該從快取讀取自動化列表並在背景更新', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(testAutomations));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -129,11 +137,11 @@ void main() {
       expect(automations[0].id, 'auto-1');
       expect(automations[0].name, '早安自動化');
       expect(automations[1].id, 'auto-2');
-      verify(mockCache.getAutomations()).called(1);
+      verify(mockHive.getAutomations()).called(1);
     });
 
     test('快取未命中:應該從 API 讀取並更新快取', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -168,7 +176,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomations();
@@ -180,15 +188,15 @@ void main() {
       expect(automations[0].name, '早安自動化');
       expect(automations[0].triggers, hasLength(1));
       expect(automations[0].triggers[0], isA<TimeTrigger>());
-      verify(mockCache.getAutomations()).called(1);
+      verify(mockHive.getAutomations()).called(1);
       verify(mockApi.get(any)).called(1);
-      verify(mockCache.saveAutomations(any)).called(1);
+      verify(mockHive.saveAutomations(any)).called(1);
     });
 
     test('API 失敗:應該 Fallback 到過期快取', () async {
       // 使用計數器按順序返回不同值
       var callCount = 0;
-      when(mockCache.getAutomations()).thenAnswer((_) async {
+      when(mockHive.getAutomations()).thenAnswer((_) async {
         callCount++;
         if (callCount == 1) return Result.ok([]); // 第一次: 空快取
         return Result.ok(testAutomations); // 第二次: 過期快取
@@ -210,12 +218,12 @@ void main() {
       final automations = result.getOrThrow();
       expect(automations, hasLength(2));
       expect(automations[0].id, 'auto-1');
-      verify(mockCache.getAutomations()).called(2);
+      verify(mockHive.getAutomations()).called(2);
       verify(mockApi.get(any)).called(1);
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
           ConnectivityException(
@@ -237,7 +245,7 @@ void main() {
 
     test('快取命中時背景更新失敗應被忽略', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(testAutomations));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('bg')),
@@ -252,7 +260,7 @@ void main() {
 
     test('快取命中時背景更新失敗應被忽略', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(testAutomations));
       when(mockApi.get(any)).thenAnswer(
         (_) async =>
@@ -267,7 +275,7 @@ void main() {
     });
 
     test('不同 Trigger 類型序列化:應該正確解析 TimeTrigger', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -302,7 +310,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomations();
@@ -318,7 +326,7 @@ void main() {
     });
 
     test('不同 Trigger 類型序列化:應該正確解析 CronTrigger', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -349,7 +357,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomations();
@@ -364,7 +372,7 @@ void main() {
     });
 
     test('不同 Trigger 類型序列化:應該正確解析 SensorThresholdTrigger', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -400,7 +408,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomations();
@@ -417,7 +425,7 @@ void main() {
     });
 
     test('動態 Map key 應被轉換為字串', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -453,7 +461,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomations();
@@ -486,7 +494,7 @@ void main() {
     );
 
     test('新增自動化:應該 POST 到 API 並更新快取', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -528,7 +536,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.createAutomation(testAutomation);
@@ -539,13 +547,13 @@ void main() {
       expect(automation.name, '新自動化');
       verify(mockApi.post(any, data: anyNamed('data'))).called(1);
       // createAutomation 成功後更新快取 1 次
-      verify(mockCache.saveAutomations(any)).called(1);
+      verify(mockHive.saveAutomations(any)).called(1);
     });
 
     test('更新自動化:應該 PUT 到 API 並更新快取', () async {
       final existingAutomation = testAutomation.copyWith(id: 'auto-existing');
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok([existingAutomation]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -588,7 +596,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.updateAutomation(existingAutomation);
@@ -598,7 +606,7 @@ void main() {
       expect(automation.id, 'auto-existing');
       verify(mockApi.put(any, data: anyNamed('data'))).called(1);
       // updateAutomation 成功後更新快取 1 次
-      verify(mockCache.saveAutomations(any)).called(1);
+      verify(mockHive.saveAutomations(any)).called(1);
     });
 
     test('ID 為空:應該拋出 ValidationException', () async {
@@ -629,7 +637,7 @@ void main() {
     });
 
     test('API 失敗:應該拋出 ConnectivityException', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -659,7 +667,7 @@ void main() {
     });
 
     test('DomainException 應被重新拋出', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -682,7 +690,7 @@ void main() {
     });
 
     test('ConnectivityException 應觸發日誌並重新拋出', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -723,7 +731,7 @@ void main() {
 
     test('成功取消:應該 DELETE 並更新快取', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok([existingAutomation]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -743,7 +751,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.deleteAutomation('auto-1');
@@ -751,7 +759,7 @@ void main() {
       expect(result.isOk, isTrue);
       verify(mockApi.delete(any)).called(1);
       // deleteAutomation 成功後更新快取 1 次
-      verify(mockCache.saveAutomations(any)).called(1);
+      verify(mockHive.saveAutomations(any)).called(1);
     });
 
     test('ID 為空:應該拋出 ValidationException', () async {
@@ -766,7 +774,7 @@ void main() {
 
     test('自動化不存在:應該拋出 NotFoundException', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok([existingAutomation]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -789,7 +797,7 @@ void main() {
 
     test('API 失敗:應該拋出 ConnectivityException', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok([existingAutomation]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -821,7 +829,7 @@ void main() {
 
     test('deleteAutomation - API 拋出 NotFoundException 時應特別處理', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok([existingAutomation]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -868,7 +876,7 @@ void main() {
         ),
       ];
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(cachedAutomations));
       when(mockApi.get(any)).thenAnswer(
         (_) async => const Result.error(ConnectivityException('網絡錯誤')),
@@ -883,7 +891,7 @@ void main() {
     });
 
     test('其他 DomainException 且快取為空時應包裝為 ConnectivityException', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => const Result.error(AuthenticationException('未授權')),
       );
@@ -924,7 +932,7 @@ void main() {
       ];
       // 使用計數器: 第一次返回空 (觸發 API), 第二次返回快取
       var callCount = 0;
-      when(mockCache.getAutomations()).thenAnswer((_) async {
+      when(mockHive.getAutomations()).thenAnswer((_) async {
         callCount++;
         if (callCount == 1) return Result.ok([]);
         return Result.ok(cachedAutomations);
@@ -998,7 +1006,7 @@ void main() {
         enabled: true,
         conditions: const [],
       );
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1060,7 +1068,7 @@ void main() {
 
     test('快取命中:應該從快取讀取自動化', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(testAutomations));
 
       final result = await repository.getAutomation('auto-1');
@@ -1072,7 +1080,7 @@ void main() {
     });
 
     test('快取未命中但 API 成功:應該從 API 讀取', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1107,7 +1115,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomation('auto-1');
@@ -1119,7 +1127,7 @@ void main() {
 
     test('自動化不存在:應該返回 NotFoundException', () async {
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(testAutomations));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -1131,7 +1139,7 @@ void main() {
         ),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getAutomation('non-existent');
@@ -1147,7 +1155,7 @@ void main() {
     });
 
     test('getAutomations 錯誤:應該傳播錯誤', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('網路錯誤')),
       );
@@ -1164,7 +1172,7 @@ void main() {
 
   group('AutomationRepositoryImpl - _mapAutomations 驗證', () {
     test('資料非 List:應該觸發 DomainException 並回退快取', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1185,7 +1193,7 @@ void main() {
     });
 
     test('項目非 Map:應該觸發 DomainException 並回退快取', () async {
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1308,7 +1316,7 @@ void main() {
       ];
 
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(testAutomations));
       // 背景更新返回無效格式
       when(mockApi.get(any)).thenAnswer(
@@ -1335,7 +1343,7 @@ void main() {
   group('AutomationRepositoryImpl - deleteAutomation 錯誤傳播測試', () {
     test('deleteAutomation - getAutomations 返回錯誤時應傳播該錯誤', () async {
       // 快取返回空，API 返回錯誤
-      when(mockCache.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => const Result.error(ConnectivityException('API 失敗')),
       );
@@ -1373,7 +1381,7 @@ void main() {
         ),
       ];
       when(
-        mockCache.getAutomations(),
+        mockHive.getAutomations(),
       ).thenAnswer((_) async => Result.ok(existingAutomations));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -1423,11 +1431,11 @@ void main() {
 
     test('createAutomation - cache.getAutomations 返回錯誤時應使用空列表並繼續', () async {
       // cache.getAutomations() 返回 Error
-      when(mockCache.getAutomations()).thenAnswer(
+      when(mockHive.getAutomations()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
@@ -1467,16 +1475,16 @@ void main() {
       final created = result.getOrThrow();
       expect(created.id, 'auto-test');
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockCache.saveAutomations(any)).called(1);
+      verify(mockHive.saveAutomations(any)).called(1);
     });
 
     test('updateAutomation - cache.getAutomations 返回錯誤時應使用空列表並繼續', () async {
       // cache.getAutomations() 返回 Error
-      when(mockCache.getAutomations()).thenAnswer(
+      when(mockHive.getAutomations()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
       when(
-        mockCache.saveAutomations(any),
+        mockHive.saveAutomations(any),
       ).thenAnswer((_) async => Result.ok(null));
       when(mockApi.put(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
@@ -1516,14 +1524,14 @@ void main() {
       final updated = result.getOrThrow();
       expect(updated.name, '更新後的自動化');
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockCache.saveAutomations(any)).called(1);
+      verify(mockHive.saveAutomations(any)).called(1);
     });
 
     test(
       'deleteAutomation - cache.getAutomations 返回錯誤時應使用空列表導致 NotFoundException',
       () async {
         // cache.getAutomations() 返回 Error，導致 automations 為空列表
-        when(mockCache.getAutomations()).thenAnswer(
+        when(mockHive.getAutomations()).thenAnswer(
           (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
         );
 

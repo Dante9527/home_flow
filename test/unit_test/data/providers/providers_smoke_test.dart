@@ -3,7 +3,7 @@
 /// 驗證各主要 Riverpod provider 的初始化與回傳型別是否符合預期
 ///
 /// ## 測試涵蓋範圍
-/// - cache/token storage providers 能初始化並回傳對應服務
+/// - hive/sqlite/token storage providers 能初始化並回傳對應服務
 /// - repo providers (scene/room/device/automation) 可透過 mock override 建立實作
 /// - mqttServiceProvider 初始 disconnect 並回傳 MqttService
 library;
@@ -15,7 +15,8 @@ import 'package:home_flow/data/repositories/device_repository_impl.dart';
 import 'package:home_flow/data/repositories/room_repository_impl.dart';
 import 'package:home_flow/data/repositories/scene_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/local/token_storage_service.dart';
 import 'package:home_flow/data/services/mqtt/mqtt_service.dart';
 import 'package:home_flow/domain/repositories/automation_repository.dart';
@@ -35,13 +36,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('cacheServiceProvider 初始化並返回 CacheService', () async {
-    final container = ProviderContainer();
-    final service = await container.read(cacheServiceProvider.future);
-
-    expect(service, isA<CacheService>());
-  });
-
   test('tokenStorageServiceProvider 初始化並返回 TokenStorageService', () async {
     final container = ProviderContainer();
     final service = await container.read(tokenStorageServiceProvider.future);
@@ -53,8 +47,11 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         apiServiceProvider.overrideWithValue(scene_mocks.MockApiService()),
-        cacheServiceProvider.overrideWithValue(
-          AsyncData(scene_mocks.MockCacheService()),
+        hiveServiceProvider.overrideWithValue(
+          AsyncData(scene_mocks.MockHiveService()),
+        ),
+        sqliteServiceProvider.overrideWithValue(
+          AsyncData(scene_mocks.MockSqliteService()),
         ),
         deviceRepositoryProvider.overrideWith(
           (_) async => scene_mocks.MockDeviceRepository(),
@@ -71,8 +68,11 @@ void main() {
       overrides: [
         apiServiceProvider.overrideWithValue(room_mocks.MockApiService()),
         mqttServiceProvider.overrideWith((_) => room_mocks.MockMqttService()),
-        cacheServiceProvider.overrideWithValue(
-          AsyncData(room_mocks.MockCacheService()),
+        hiveServiceProvider.overrideWithValue(
+          AsyncData(room_mocks.MockHiveService()),
+        ),
+        sqliteServiceProvider.overrideWithValue(
+          AsyncData(room_mocks.MockSqliteService()),
         ),
       ],
     );
@@ -86,8 +86,11 @@ void main() {
       overrides: [
         apiServiceProvider.overrideWithValue(device_mocks.MockApiService()),
         mqttServiceProvider.overrideWith((_) => device_mocks.MockMqttService()),
-        cacheServiceProvider.overrideWithValue(
-          AsyncData(device_mocks.MockCacheService()),
+        hiveServiceProvider.overrideWithValue(
+          AsyncData(device_mocks.MockHiveService()),
+        ),
+        sqliteServiceProvider.overrideWithValue(
+          AsyncData(device_mocks.MockSqliteService()),
         ),
       ],
     );
@@ -100,8 +103,11 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         apiServiceProvider.overrideWithValue(automation_mocks.MockApiService()),
-        cacheServiceProvider.overrideWithValue(
-          AsyncData(automation_mocks.MockCacheService()),
+        hiveServiceProvider.overrideWithValue(
+          AsyncData(automation_mocks.MockHiveService()),
+        ),
+        sqliteServiceProvider.overrideWithValue(
+          AsyncData(automation_mocks.MockSqliteService()),
         ),
       ],
     );

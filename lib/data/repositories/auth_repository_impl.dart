@@ -10,7 +10,8 @@ import 'package:home_flow/data/models/mappers/auth_mapper.dart';
 import 'package:home_flow/data/models/mappers/user_mapper.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
 import 'package:home_flow/data/services/auth/token_refresh_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/local/token_storage_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/auth_tokens.dart';
@@ -24,32 +25,54 @@ part 'auth_repository_impl.g.dart';
 /// AuthRepository Provider
 ///
 /// 提供 AuthRepository 實作實例
+///
+/// 此 Provider 為異步,因為依賴 HiveService、SqliteService 和 TokenStorage 的異步初始化
 @riverpod
 Future<AuthRepository> authRepository(Ref ref) async {
-  final tokenStorage = await ref.watch(tokenStorageServiceProvider.future);
-  final cache = await ref.watch(cacheServiceProvider.future);
-  final tokenRefresh = await ref.watch(tokenRefreshServiceProvider.future);
+  // 所有 ref.watch 調用在 await 之前（同步執行），避免 async gap 中存取 ref
+  final tokenStorageFuture = ref.watch(tokenStorageServiceProvider.future);
+  final hiveServiceFuture = ref.watch(hiveServiceProvider.future);
+  final sqliteServiceFuture = ref.watch(sqliteServiceProvider.future);
+  final tokenRefreshFuture = ref.watch(tokenRefreshServiceProvider.future);
+  final apiService = ref.watch(apiServiceProvider);
+
+  // 等待異步依賴完成
+  final results = await Future.wait([
+    tokenStorageFuture,
+    hiveServiceFuture,
+    sqliteServiceFuture,
+    tokenRefreshFuture,
+  ]);
+
   return AuthRepositoryImpl(
-    ref.watch(apiServiceProvider),
-    tokenStorage,
-    cache,
-    tokenRefresh,
+    apiService,
+    results[0] as TokenStorageService,
+    results[1] as HiveService,
+    results[2] as SqliteService,
+    results[3] as TokenRefreshService,
   );
 }
 
 /// 認證 Repository 實作
 ///
-/// 整合 API、TokenStorage、CacheService、TokenRefreshService 提供完整的認證功能
+/// 整合 5 個服務提供完整的認證功能:
+/// - ApiService: REST API 認證請求
+/// - TokenStorageService: Token 安全儲存 (SharedPreferences)
+/// - HiveService: 使用者資料快取層
+/// - SqliteService: 使用者資料離線持久化
+/// - TokenRefreshService: Token 自動刷新
 class AuthRepositoryImpl implements AuthRepository {
   final ApiService _api;
   final TokenStorageService _tokenStorage;
-  final CacheService _cache;
+  final HiveService _hive;
+  final SqliteService _sqlite;
   final TokenRefreshService _tokenRefreshService;
 
   AuthRepositoryImpl(
     this._api,
     this._tokenStorage,
-    this._cache,
+    this._hive,
+    this._sqlite,
     this._tokenRefreshService,
   );
 
@@ -152,19 +175,27 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<User?> getCurrentUser() async {
-    // 1. 快取優先
-    final cachedUserResult = await _cache.getUser();
-    if (cachedUserResult case Ok(:final value)) {
+    // 1. Hive 快取優先
+    final hiveResult = await _hive.getUser();
+    if (hiveResult case Ok(:final value)) {
       return value;
     }
 
-    // 2. 檢查 Token 存在
+    // 2. 嘗試 SQLite 離線資料
+    final sqliteResult = await _sqlite.getUser();
+    if (sqliteResult case Ok(:final value)) {
+      // 同步到 Hive
+      await _hive.saveUser(value);
+      return value;
+    }
+
+    // 3. 檢查 Token 存在
     final tokensResult = await _tokenStorage.getTokens();
     if (tokensResult.isError) {
       return null;
     }
 
-    // 3. 呼叫 API 取得最新使用者資料
+    // 4. 呼叫 API 取得最新使用者資料
     final responseResult = await _api.get<Map<String, dynamic>>(
       api_endpoints.userProfile,
     );
@@ -174,8 +205,11 @@ class AuthRepositoryImpl implements AuthRepository {
         final userDto = UserDto.fromJson(response.data!);
         final user = UserMapper.toDomain(userDto);
 
-        // 4. 更新快取 (忽略儲存結果)
-        _cache.saveUser(user);
+        // 5. 同時更新 Hive 和 SQLite (忽略儲存結果)
+        Future.wait([
+          _hive.saveUser(user),
+          _sqlite.saveUser(user),
+        ]);
 
         return user;
       },
@@ -196,7 +230,8 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     final results = await Future.wait([
       _tokenStorage.saveTokens(tokens),
-      _cache.saveUser(user),
+      _hive.saveUser(user),
+      _sqlite.saveUser(user),
     ]);
 
     // 檢查是否有任何錯誤
@@ -213,7 +248,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<void>> clearAuthData() async {
     final results = await Future.wait([
       _tokenStorage.clearTokens(),
-      _cache.clearUser(),
+      _hive.clearUser(),
+      _sqlite.clearUser(),
     ]);
 
     // 檢查是否有任何錯誤

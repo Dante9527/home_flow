@@ -13,7 +13,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_flow/data/repositories/scene_repository_impl.dart';
 import 'package:home_flow/data/services/api/api_service.dart';
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/device.dart';
 import 'package:home_flow/domain/models/enums.dart';
@@ -25,16 +26,23 @@ import 'package:mockito/mockito.dart';
 
 import 'scene_repository_impl_test.mocks.dart';
 
-@GenerateMocks([ApiService, CacheService, DeviceRepository])
+@GenerateNiceMocks([
+  MockSpec<ApiService>(),
+  MockSpec<HiveService>(),
+  MockSpec<SqliteService>(),
+  MockSpec<DeviceRepository>(),
+])
 void main() {
   late SceneRepositoryImpl repository;
   late MockApiService mockApi;
-  late MockCacheService mockCache;
+  late MockHiveService mockHive;
+  late MockSqliteService mockSqlite;
   late MockDeviceRepository mockDeviceRepo;
 
   setUp(() {
     mockApi = MockApiService();
-    mockCache = MockCacheService();
+    mockHive = MockHiveService();
+    mockSqlite = MockSqliteService();
     mockDeviceRepo = MockDeviceRepository();
 
     // 提供 dummy values,避免 MissingDummyValueError
@@ -67,7 +75,7 @@ void main() {
       Result.ok(Response(requestOptions: RequestOptions(path: ''))),
     );
 
-    repository = SceneRepositoryImpl(mockApi, mockCache, mockDeviceRepo);
+    repository = SceneRepositoryImpl(mockApi, mockHive, mockSqlite, mockDeviceRepo);
 
     // 配置預設 stub,避免 MissingDummyValueError
     when(mockDeviceRepo.getDevices()).thenAnswer((_) async => Result.ok([]));
@@ -110,7 +118,7 @@ void main() {
 
     test('快取命中:應該從快取讀取場景並在背景更新', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok(testScenes));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -130,11 +138,11 @@ void main() {
       expect(scenes[0].id, 'scene-1');
       expect(scenes[0].name, '早安模式');
       expect(scenes[1].id, 'scene-2');
-      verify(mockCache.getScenes()).called(1);
+      verify(mockHive.getScenes()).called(1);
     });
 
     test('快取未命中:應該從 API 讀取並更新快取', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -159,7 +167,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getScenes();
 
@@ -169,9 +177,9 @@ void main() {
       expect(scenes[0].id, 'scene-1');
       expect(scenes[0].name, '早安模式');
       expect(scenes[0].actions, hasLength(1));
-      verify(mockCache.getScenes()).called(1);
+      verify(mockHive.getScenes()).called(1);
       verify(mockApi.get(any)).called(1);
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
 
     test('API 失敗:應該 Fallback 到過期快取', () async {
@@ -180,7 +188,7 @@ void main() {
         testScenes, // 第二次:過期快取
       ];
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok(cacheResponses.removeAt(0)));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
@@ -199,12 +207,12 @@ void main() {
       final scenes = result.getOrThrow();
       expect(scenes, hasLength(2));
       expect(scenes[0].id, 'scene-1');
-      verify(mockCache.getScenes()).called(2);
+      verify(mockHive.getScenes()).called(2);
       verify(mockApi.get(any)).called(1);
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
           ConnectivityException(
@@ -227,7 +235,7 @@ void main() {
 
     test('API 拋出 DomainException:應該回退到過期快取', () async {
       var call = 0;
-      when(mockCache.getScenes()).thenAnswer((_) async {
+      when(mockHive.getScenes()).thenAnswer((_) async {
         call++;
         return Result.ok(call == 1 ? <Scene>[] : testScenes);
       });
@@ -240,11 +248,11 @@ void main() {
       expect(result.isOk, isTrue);
       final scenes = result.getOrThrow();
       expect(scenes, hasLength(2));
-      verify(mockCache.getScenes()).called(2);
+      verify(mockHive.getScenes()).called(2);
     });
 
     test('API 拋出未知例外:應該包成 ConnectivityException 並拋出', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('boom')),
       );
@@ -260,7 +268,7 @@ void main() {
 
     test('快取命中時背景更新失敗應忽略', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok(testScenes));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('bg fail')),
@@ -275,7 +283,7 @@ void main() {
     });
 
     test('動作 payload 為 null 時應轉為空 Map', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -300,7 +308,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getScenes();
       expect(result.isOk, isTrue);
@@ -441,7 +449,7 @@ void main() {
 
     test('場景有效:所有設備存在,應該返回 Result.ok(scene)', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -481,7 +489,7 @@ void main() {
 
     test('場景不存在:應該返回 Result.error(NotFoundException)', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -508,7 +516,7 @@ void main() {
 
     test('場景引用的設備不存在:應該返回 Result.error(NotFoundException)', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -569,7 +577,7 @@ void main() {
       );
 
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([sceneWithManyDevices]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -600,7 +608,7 @@ void main() {
 
     test('取得設備時拋出 NotFoundException 應進入 catch 分支', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -626,7 +634,7 @@ void main() {
 
     test('取得設備時拋出 ConnectivityException 應回傳錯誤', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -652,7 +660,7 @@ void main() {
 
     test('取得設備時拋出 DomainException 應直接回傳錯誤', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -678,7 +686,7 @@ void main() {
 
     test('取得設備時拋出一般例外應回傳 ConnectivityException', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -747,7 +755,7 @@ void main() {
 
     test('快取命中:應該從快取讀取場景', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok(testScenes));
 
       final result = await repository.getScene('scene-1');
@@ -762,7 +770,7 @@ void main() {
     test('快取未命中但 API 成功:應該從 API 讀取', () async {
       // 第一次快取查詢 (getScene 用) 回傳空
       // 第二次快取查詢 (getScenes 用) 回傳空
-      when(mockCache.getScenes()).thenAnswer((_) async {
+      when(mockHive.getScenes()).thenAnswer((_) async {
         return Result.ok(<Scene>[]);
       });
       when(mockApi.get(any)).thenAnswer(
@@ -789,7 +797,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getScene('scene-1');
 
@@ -800,7 +808,7 @@ void main() {
 
     test('場景不存在:應該返回 NotFoundException', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok(testScenes));
       // 設置 API stub (背景更新會用到)
       when(mockApi.get(any)).thenAnswer(
@@ -812,7 +820,7 @@ void main() {
           ),
         ),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getScene('non-existent');
 
@@ -827,7 +835,7 @@ void main() {
     });
 
     test('getScenes 錯誤:應該傳播錯誤', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('網路錯誤')),
       );
@@ -859,8 +867,8 @@ void main() {
     );
 
     test('成功建立:應該呼叫 API 並更新快取', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -891,7 +899,7 @@ void main() {
       expect(created.id, 'new-scene');
       expect(created.name, '新場景');
       verify(mockApi.post(any, data: anyNamed('data'))).called(1);
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
 
     test('API 錯誤:應該返回錯誤', () async {
@@ -946,7 +954,7 @@ void main() {
     );
 
     test('成功更新:應該呼叫 API 並更新快取', () async {
-      when(mockCache.getScenes()).thenAnswer(
+      when(mockHive.getScenes()).thenAnswer(
         (_) async => Result.ok([
           Scene(
             id: 'scene-1',
@@ -964,7 +972,7 @@ void main() {
           ),
         ]),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
       when(mockApi.put(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -994,7 +1002,7 @@ void main() {
       final updated = result.getOrThrow();
       expect(updated.name, '更新後的場景');
       verify(mockApi.put(any, data: anyNamed('data'))).called(1);
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
 
     test('API 錯誤:應該返回錯誤', () async {
@@ -1045,7 +1053,7 @@ void main() {
     });
 
     test('成功刪除:應該呼叫 API 並更新快取', () async {
-      when(mockCache.getScenes()).thenAnswer(
+      when(mockHive.getScenes()).thenAnswer(
         (_) async => Result.ok([
           Scene(
             id: 'scene-1',
@@ -1063,7 +1071,7 @@ void main() {
           ),
         ]),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
       when(mockApi.delete(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1077,7 +1085,7 @@ void main() {
 
       expect(result.isOk, isTrue);
       verify(mockApi.delete(any)).called(1);
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
 
     test('API 錯誤:應該返回錯誤', () async {
@@ -1097,7 +1105,7 @@ void main() {
 
   group('SceneRepositoryImpl - _mapScenes 驗證', () {
     test('資料非 List:應該拋出 ValidationException', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1118,7 +1126,7 @@ void main() {
     });
 
     test('actions 非 List:應該拋出 ValidationException', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1146,7 +1154,7 @@ void main() {
     });
 
     test('action 非 Map:應該拋出 ValidationException', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1174,7 +1182,7 @@ void main() {
     });
 
     test('場景項目非 Map:應該拋出 ValidationException', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1197,7 +1205,7 @@ void main() {
 
   group('SceneRepositoryImpl - _fallbackToCacheResult 分支', () {
     test('非 ConnectivityException 錯誤且無快取:應該回傳 ConnectivityException', () async {
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ValidationException('格式錯誤')),
       );
@@ -1233,7 +1241,7 @@ void main() {
 
     test('validateScene - getScenes 返回錯誤時應傳播該錯誤', () async {
       // 讓 getScenes() 返回 Result.error (透過讓 cache 和 API 都失敗)
-      when(mockCache.getScenes()).thenAnswer((_) async => Result.ok([]));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('網路錯誤')),
       );
@@ -1253,7 +1261,7 @@ void main() {
 
     test('validateScene - deviceRepository.getDevices 返回錯誤時應傳播該錯誤', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -1301,10 +1309,10 @@ void main() {
 
     test('createScene - cache.getScenes 返回錯誤時應使用空列表並繼續', () async {
       // cache.getScenes() 返回 Error
-      when(mockCache.getScenes()).thenAnswer(
+      when(mockHive.getScenes()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1334,7 +1342,7 @@ void main() {
       final created = result.getOrThrow();
       expect(created.id, 'new-scene');
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
 
     test('updateScene - cache.getScenes 返回錯誤時應使用空列表並繼續', () async {
@@ -1354,10 +1362,10 @@ void main() {
       );
 
       // cache.getScenes() 返回 Error
-      when(mockCache.getScenes()).thenAnswer(
+      when(mockHive.getScenes()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
       when(mockApi.put(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1387,15 +1395,15 @@ void main() {
       final updated = result.getOrThrow();
       expect(updated.name, '更新後的場景');
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
 
     test('deleteScene - cache.getScenes 返回錯誤時應使用空列表並繼續', () async {
       // cache.getScenes() 返回 Error
-      when(mockCache.getScenes()).thenAnswer(
+      when(mockHive.getScenes()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
-      when(mockCache.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
       when(mockApi.delete(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1409,7 +1417,7 @@ void main() {
 
       expect(result.isOk, isTrue);
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockCache.saveScenes(any)).called(1);
+      verify(mockHive.saveScenes(any)).called(1);
     });
   });
 
@@ -1431,7 +1439,7 @@ void main() {
 
     test('validateScene - 拋出 NotFoundException 應被 catch 並回傳', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -1458,7 +1466,7 @@ void main() {
 
     test('validateScene - 拋出 ConnectivityException 應被 catch 並回傳', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -1484,7 +1492,7 @@ void main() {
 
     test('validateScene - 拋出 DomainException 應被 catch 並回傳', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -1510,7 +1518,7 @@ void main() {
 
     test('validateScene - 拋出一般例外應回傳 ConnectivityException', () async {
       when(
-        mockCache.getScenes(),
+        mockHive.getScenes(),
       ).thenAnswer((_) async => Result.ok([testScene]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(

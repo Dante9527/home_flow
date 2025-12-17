@@ -5,7 +5,8 @@
 /// 不需要後端 API，直接在本地驗證
 library;
 
-import 'package:home_flow/data/services/local/cache_service.dart';
+import 'package:home_flow/data/services/local/hive_service.dart';
+import 'package:home_flow/data/services/local/sqlite_service.dart';
 import 'package:home_flow/data/services/local/token_storage_service.dart';
 import 'package:home_flow/domain/exceptions/domain_exception.dart';
 import 'package:home_flow/domain/models/auth_tokens.dart';
@@ -31,21 +32,23 @@ abstract final class TestCredentials {
 /// - 使用 [TestCredentials] 登入
 /// - 模擬登入狀態
 /// - 不需要後端 API
-/// - 使用 [TokenStorageService] 和 [CacheService] 持久化登入狀態
+/// - 使用 [TokenStorageService]、[HiveService] 和 [SqliteService] 持久化登入狀態
 ///
 /// 測試帳號：
 /// - Email: test@example.com
 /// - 密碼: password123
 class FakeAuthRepository implements AuthRepository {
   final TokenStorageService _tokenStorage;
-  final CacheService _cache;
+  final HiveService _hive;
+  final SqliteService _sqlite;
 
   /// 建構 FakeAuthRepository
   ///
   /// 參數:
   /// - [tokenStorage] Token 儲存服務
-  /// - [cache] 快取服務
-  FakeAuthRepository(this._tokenStorage, this._cache);
+  /// - [hive] Hive 快取服務
+  /// - [sqlite] SQLite 離線持久化服務
+  FakeAuthRepository(this._tokenStorage, this._hive, this._sqlite);
 
   @override
   Future<Result<({User user, AuthTokens tokens})>> login({
@@ -89,8 +92,11 @@ class FakeAuthRepository implements AuthRepository {
     );
 
     // 持久化 Token 和 User
-    await _tokenStorage.saveTokens(tokens);
-    await _cache.saveUser(user);
+    await Future.wait([
+      _tokenStorage.saveTokens(tokens),
+      _hive.saveUser(user),
+      _sqlite.saveUser(user),
+    ]);
 
     return Result.ok((user: user, tokens: tokens));
   }
@@ -135,8 +141,11 @@ class FakeAuthRepository implements AuthRepository {
     );
 
     // 持久化 Token 和 User
-    await _tokenStorage.saveTokens(tokens);
-    await _cache.saveUser(user);
+    await Future.wait([
+      _tokenStorage.saveTokens(tokens),
+      _hive.saveUser(user),
+      _sqlite.saveUser(user),
+    ]);
 
     return Result.ok((user: user, tokens: tokens));
   }
@@ -171,8 +180,21 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<User?> getCurrentUser() async {
-    final cachedUserResult = await _cache.getUser();
-    return cachedUserResult.fold(onOk: (user) => user, onError: (_) => null);
+    // 1. Hive 快取優先
+    final hiveResult = await _hive.getUser();
+    if (hiveResult case Ok(:final value)) {
+      return value;
+    }
+
+    // 2. 嘗試 SQLite 離線資料
+    final sqliteResult = await _sqlite.getUser();
+    if (sqliteResult case Ok(:final value)) {
+      // 同步到 Hive
+      await _hive.saveUser(value);
+      return value;
+    }
+
+    return null;
   }
 
   @override
@@ -182,7 +204,8 @@ class FakeAuthRepository implements AuthRepository {
   }) async {
     final results = await Future.wait([
       _tokenStorage.saveTokens(tokens),
-      _cache.saveUser(user),
+      _hive.saveUser(user),
+      _sqlite.saveUser(user),
     ]);
 
     for (final result in results) {
@@ -198,7 +221,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<Result<void>> clearAuthData() async {
     final results = await Future.wait([
       _tokenStorage.clearTokens(),
-      _cache.clearUser(),
+      _hive.clearUser(),
+      _sqlite.clearUser(),
     ]);
 
     for (final result in results) {
