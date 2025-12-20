@@ -40,7 +40,12 @@ Future<DeviceRepository> deviceRepository(Ref ref) async {
   final hiveService = await hiveServiceFuture;
   final sqliteService = await sqliteServiceFuture;
 
-  return DeviceRepositoryImpl(apiService, mqttService, hiveService, sqliteService);
+  return DeviceRepositoryImpl(
+    apiService,
+    mqttService,
+    hiveService,
+    sqliteService,
+  );
 }
 
 /// 設備資料儲存庫實作
@@ -296,10 +301,7 @@ class DeviceRepositoryImpl implements DeviceRepository {
     return responseResult.foldAsync(
       onOk: (_) async {
         // 3. 從 Hive 和 SQLite 移除設備
-        await Future.wait([
-          _hive.removeDevice(id),
-          _sqlite.removeDevice(id),
-        ]);
+        await Future.wait([_hive.removeDevice(id), _sqlite.removeDevice(id)]);
         _logger.d('設備已刪除: $id');
         return const Result.ok(null);
       },
@@ -403,9 +405,7 @@ class DeviceRepositoryImpl implements DeviceRepository {
   }
 
   /// 在 API 失敗時回退到 SQLite 離線資料,若無資料則返回錯誤。
-  Future<Result<List<Device>>> _fallbackToSqliteResult(
-    Exception error,
-  ) async {
+  Future<Result<List<Device>>> _fallbackToSqliteResult(Exception error) async {
     _logger.w('API 讀取失敗,嘗試使用 SQLite 離線資料: $error');
     final sqliteResult = await _sqlite.getDevices();
 

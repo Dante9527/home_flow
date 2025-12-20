@@ -40,7 +40,12 @@ Future<RoomRepository> roomRepository(Ref ref) async {
   final hiveService = await hiveServiceFuture;
   final sqliteService = await sqliteServiceFuture;
 
-  return RoomRepositoryImpl(apiService, mqttService, hiveService, sqliteService);
+  return RoomRepositoryImpl(
+    apiService,
+    mqttService,
+    hiveService,
+    sqliteService,
+  );
 }
 
 /// 房間資料儲存庫實作
@@ -109,10 +114,7 @@ class RoomRepositoryImpl implements RoomRepository {
         final rooms = RoomMapper.toDomainList(dtos);
 
         // 4. 同時寫入 Hive 和 SQLite
-        await Future.wait([
-          _hive.saveRooms(rooms),
-          _sqlite.saveRooms(rooms),
-        ]);
+        await Future.wait([_hive.saveRooms(rooms), _sqlite.saveRooms(rooms)]);
         _logger.d('已更新 Hive + SQLite (${rooms.length} 個房間)');
 
         return Result.ok(rooms);
@@ -201,10 +203,7 @@ class RoomRepositoryImpl implements RoomRepository {
         final room = RoomMapper.toDomain(dto);
 
         // 5. 同時更新 Hive 和 SQLite
-        await Future.wait([
-          _hive.updateRoom(room),
-          _sqlite.updateRoom(room),
-        ]);
+        await Future.wait([_hive.updateRoom(room), _sqlite.updateRoom(room)]);
 
         return Result.ok(room);
       },
@@ -232,10 +231,7 @@ class RoomRepositoryImpl implements RoomRepository {
         final createdRoom = RoomMapper.toDomain(createdDto);
 
         // 2. 清除 Hive 和 SQLite 快取 (因為列表已變更)
-        await Future.wait([
-          _hive.clearRooms(),
-          _sqlite.clearRooms(),
-        ]);
+        await Future.wait([_hive.clearRooms(), _sqlite.clearRooms()]);
         _logger.d('房間已建立: ${createdRoom.id}');
 
         return Result.ok(createdRoom);
@@ -293,10 +289,7 @@ class RoomRepositoryImpl implements RoomRepository {
     return deleteResult.foldAsync(
       onOk: (_) async {
         // 從 Hive 和 SQLite 刪除
-        await Future.wait([
-          _hive.deleteRoom(id),
-          _sqlite.deleteRoom(id),
-        ]);
+        await Future.wait([_hive.deleteRoom(id), _sqlite.deleteRoom(id)]);
         _logger.d('房間已刪除: $id');
         return const Result.ok(null);
       },
@@ -316,10 +309,7 @@ class RoomRepositoryImpl implements RoomRepository {
         final rooms = RoomMapper.toDomainList(dtos);
 
         // 同時更新 Hive 和 SQLite
-        await Future.wait([
-          _hive.saveRooms(rooms),
-          _sqlite.saveRooms(rooms),
-        ]);
+        await Future.wait([_hive.saveRooms(rooms), _sqlite.saveRooms(rooms)]);
         _logger.d('背景更新 Hive + SQLite 完成 (${rooms.length} 個房間)');
       } else if (result case Error(:final error)) {
         _logger.w('背景更新失敗: $error');

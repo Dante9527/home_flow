@@ -192,10 +192,7 @@ class SceneRepositoryImpl implements SceneRepository {
           final createdScene = _mapScenes([response.data]).first;
 
           // 清除 Hive 和 SQLite 快取 (因為列表已變更)
-          await Future.wait([
-            _hive.clearScenes(),
-            _sqlite.clearScenes(),
-          ]);
+          await Future.wait([_hive.clearScenes(), _sqlite.clearScenes()]);
 
           _logger.d('場景建立成功: ${scene.name}');
           return Result.ok(createdScene);

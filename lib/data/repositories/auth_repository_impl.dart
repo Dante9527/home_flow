@@ -206,10 +206,7 @@ class AuthRepositoryImpl implements AuthRepository {
         final user = UserMapper.toDomain(userDto);
 
         // 5. 同時更新 Hive 和 SQLite (忽略儲存結果)
-        Future.wait([
-          _hive.saveUser(user),
-          _sqlite.saveUser(user),
-        ]);
+        Future.wait([_hive.saveUser(user), _sqlite.saveUser(user)]);
 
         return user;
       },
