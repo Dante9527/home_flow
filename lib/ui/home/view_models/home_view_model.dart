@@ -96,7 +96,7 @@ class HomeState {
 class HomeViewModel extends _$HomeViewModel {
   @override
   FutureOr<HomeState> build() async {
-    // 監聽 MQTT 設備更新
+    // 監聯 MQTT 設備更新 (由 Riverpod 自動管理生命週期)
     ref.listen(mqttDeviceUpdatesProvider, (_, asyncDevice) {
       asyncDevice.whenData(_handleDeviceUpdate);
     });
@@ -189,7 +189,14 @@ class HomeViewModel extends _$HomeViewModel {
   /// 返回切換是否成功。
   Future<bool> toggleDevice(String deviceId) async {
     final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
+
     final result = await deviceRepository.toggleDevice(deviceId);
+
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (updatedDevice) {
@@ -212,7 +219,12 @@ class HomeViewModel extends _$HomeViewModel {
   /// 重新載入首頁資料
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = AsyncData(await _loadHomeData());
+    final data = await _loadHomeData();
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return;
+
+    state = AsyncData(data);
   }
 
   /// 清除錯誤訊息

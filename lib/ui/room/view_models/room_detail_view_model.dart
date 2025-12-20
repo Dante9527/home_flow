@@ -90,7 +90,7 @@ class RoomDetailState {
 class RoomDetailViewModel extends _$RoomDetailViewModel {
   @override
   FutureOr<RoomDetailState> build(String roomId) async {
-    // 監聽 MQTT 設備更新
+    // 監聽 MQTT 設備更新 (由 Riverpod 自動管理生命週期)
     ref.listen(mqttDeviceUpdatesProvider, (_, asyncDevice) {
       asyncDevice.whenData(_handleDeviceUpdate);
     });
@@ -162,7 +162,14 @@ class RoomDetailViewModel extends _$RoomDetailViewModel {
   /// 返回切換是否成功。
   Future<bool> toggleDevice(String deviceId) async {
     final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
+
     final result = await deviceRepository.toggleDevice(deviceId);
+
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (updatedDevice) {
@@ -189,8 +196,15 @@ class RoomDetailViewModel extends _$RoomDetailViewModel {
     state = const AsyncLoading();
     try {
       final data = await _loadRoomData(roomId);
+
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
+
       state = AsyncData(data);
     } catch (e) {
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
+
       state = AsyncError(e, StackTrace.current);
     }
   }

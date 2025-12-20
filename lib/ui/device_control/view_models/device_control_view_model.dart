@@ -46,7 +46,7 @@ part 'device_control_view_model.g.dart';
 class DeviceControlViewModel extends _$DeviceControlViewModel {
   @override
   FutureOr<Device> build(String deviceId) async {
-    // 監聽此設備的 MQTT 更新
+    // 監聽此設備的 MQTT 更新 (由 Riverpod 自動管理生命週期)
     ref.listen(mqttDeviceUpdatesProvider, (_, asyncDevice) {
       asyncDevice.whenData((device) {
         if (device.id == deviceId) {
@@ -77,7 +77,14 @@ class DeviceControlViewModel extends _$DeviceControlViewModel {
     if (device == null) return false;
 
     final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
+
     final result = await deviceRepository.toggleDevice(device.id);
+
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (updatedDevice) {
@@ -132,7 +139,14 @@ class DeviceControlViewModel extends _$DeviceControlViewModel {
   /// 更新設備
   Future<bool> _updateDevice(Device device) async {
     final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
+
     final result = await deviceRepository.updateDevice(device);
+
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (updatedDevice) {
@@ -154,8 +168,15 @@ class DeviceControlViewModel extends _$DeviceControlViewModel {
     state = const AsyncLoading();
     try {
       final device = await _loadDevice(deviceId);
+
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
+
       state = AsyncData(device);
     } catch (e) {
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
+
       state = AsyncError(e, StackTrace.current);
     }
   }

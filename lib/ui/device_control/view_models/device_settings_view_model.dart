@@ -114,7 +114,14 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
     try {
       final updatedDevice = currentState.device.copyWith(name: trimmedName);
       final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return false;
+
       final result = await deviceRepository.updateDevice(updatedDevice);
+
+      // 再次檢查
+      if (!ref.mounted) return false;
 
       return result.fold(
         onOk: (device) {
@@ -127,6 +134,9 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
         },
       );
     } catch (e) {
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return false;
+
       state = AsyncError(e, StackTrace.current);
       return false;
     }
@@ -147,7 +157,14 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
     try {
       final updatedDevice = currentState.device.copyWith(roomId: roomId);
       final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return false;
+
       final result = await deviceRepository.updateDevice(updatedDevice);
+
+      // 再次檢查
+      if (!ref.mounted) return false;
 
       return result.fold(
         onOk: (device) {
@@ -160,6 +177,9 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
         },
       );
     } catch (e) {
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return false;
+
       state = AsyncError(e, StackTrace.current);
       return false;
     }
@@ -176,9 +196,16 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
 
     try {
       final deviceRepository = await ref.read(deviceRepositoryProvider.future);
+
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return false;
+
       final result = await deviceRepository.deleteDevice(
         currentState.device.id,
       );
+
+      // 再次檢查
+      if (!ref.mounted) return false;
 
       return result.fold(
         onOk: (_) => true,
@@ -188,6 +215,9 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
         },
       );
     } catch (e) {
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return false;
+
       state = AsyncError(e, StackTrace.current);
       return false;
     }
@@ -202,10 +232,17 @@ class DeviceSettingsViewModel extends _$DeviceSettingsViewModel {
     try {
       final device = await _loadDevice(deviceId);
       final rooms = await _loadRooms();
+
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
+
       state = AsyncData(
         DeviceSettingsState(device: device, availableRooms: rooms),
       );
     } catch (e) {
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
+
       state = AsyncError(e, StackTrace.current);
     }
   }

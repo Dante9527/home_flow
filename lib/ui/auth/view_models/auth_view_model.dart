@@ -95,7 +95,14 @@ class AuthViewModel extends _$AuthViewModel {
     );
 
     final authRepository = await ref.read(authRepositoryProvider.future);
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
+
     final result = await authRepository.login(email: email, password: password);
+
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (data) {
@@ -132,7 +139,14 @@ class AuthViewModel extends _$AuthViewModel {
   /// 同時更新 [AuthStateNotifier] 觸發路由守衛重新評估
   Future<void> logout() async {
     final authRepository = await ref.read(authRepositoryProvider.future);
+
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return;
+
     await authRepository.logout();
+
+    // 再次檢查
+    if (!ref.mounted) return;
 
     // 更新 AuthStateNotifier（觸發路由守衛重新評估）
     ref.read(authStateProvider).updateStatus(false);

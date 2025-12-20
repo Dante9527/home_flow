@@ -36,32 +36,19 @@ part 'scene_list_view_model.g.dart';
 /// ```
 @riverpod
 class SceneListViewModel extends _$SceneListViewModel {
-  /// 追蹤 Provider 是否已被 dispose
-  bool _disposed = false;
-
   @override
   FutureOr<List<Scene>> build() async {
-    // 重置 dispose 狀態
-    _disposed = false;
-
-    // 註冊 dispose 回調
-    ref.onDispose(() {
-      _disposed = true;
-    });
-
     return _loadScenes();
   }
 
   /// 載入場景列表
   ///
-  /// 從 Repository 取得場景列表。若 Provider 已被 dispose 則返回空列表
+  /// 從 Repository 取得場景列表。若 Provider 已被釋放則返回空列表
   Future<List<Scene>> _loadScenes() async {
     final repository = await ref.read(sceneRepositoryProvider.future);
 
-    // 檢查 Provider 是否仍然活躍，防止 dispose 後存取
-    if (_disposed) {
-      return [];
-    }
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return [];
 
     final result = await repository.getScenes();
     return result.fold(
@@ -75,16 +62,17 @@ class SceneListViewModel extends _$SceneListViewModel {
   /// 參數:
   /// - [sceneId] 要執行的場景 ID
   ///
-  /// 返回執行是否成功。若 Provider 已被 dispose 則返回 false
+  /// 返回執行是否成功。若 Provider 已被釋放則返回 false
   Future<bool> executeScene(String sceneId) async {
     final repository = await ref.read(sceneRepositoryProvider.future);
 
-    // 檢查 Provider 是否仍然活躍，防止 dispose 後存取
-    if (_disposed) {
-      return false;
-    }
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
 
     final result = await repository.executeScene(sceneId);
+
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (_) => true,
@@ -100,21 +88,17 @@ class SceneListViewModel extends _$SceneListViewModel {
   /// 參數:
   /// - [sceneId] 要刪除的場景 ID
   ///
-  /// 返回刪除是否成功。若 Provider 已被 dispose 則返回 false
+  /// 返回刪除是否成功。若 Provider 已被釋放則返回 false
   Future<bool> deleteScene(String sceneId) async {
     final repository = await ref.read(sceneRepositoryProvider.future);
 
-    // 檢查 Provider 是否仍然活躍，防止 dispose 後存取
-    if (_disposed) {
-      return false;
-    }
+    // 檢查 Provider 是否仍然有效
+    if (!ref.mounted) return false;
 
     final result = await repository.deleteScene(sceneId);
 
-    // 再次檢查，因為 deleteScene 也是異步操作
-    if (_disposed) {
-      return false;
-    }
+    // 再次檢查
+    if (!ref.mounted) return false;
 
     return result.fold(
       onOk: (_) {
@@ -134,23 +118,19 @@ class SceneListViewModel extends _$SceneListViewModel {
 
   /// 重新載入場景列表
   ///
-  /// 若 Provider 已被 dispose 則直接返回，不更新狀態
+  /// 若 Provider 已被釋放則直接返回，不更新狀態
   Future<void> refresh() async {
     state = const AsyncLoading();
     try {
       final scenes = await _loadScenes();
 
-      // 檢查 Provider 是否仍然活躍，防止 dispose 後存取
-      if (_disposed) {
-        return;
-      }
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
 
       state = AsyncData(scenes);
     } catch (e) {
-      // 檢查 Provider 是否仍然活躍，防止 dispose 後存取
-      if (_disposed) {
-        return;
-      }
+      // 檢查 Provider 是否仍然有效
+      if (!ref.mounted) return;
 
       state = AsyncError(e, StackTrace.current);
     }
