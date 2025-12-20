@@ -163,7 +163,13 @@ void main() {
       tokenStorage = _MemoryTokenStorage();
       hive = _MemoryHiveService();
       sqlite = _MemorySqliteService();
-      repository = AuthRepositoryImpl(api, tokenStorage, hive, sqlite, tokenRefresh);
+      repository = AuthRepositoryImpl(
+        api,
+        tokenStorage,
+        hive,
+        sqlite,
+        tokenRefresh,
+      );
     });
 
     test('login 應儲存使用者與 tokens', () async {

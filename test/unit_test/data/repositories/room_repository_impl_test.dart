@@ -56,6 +56,14 @@ void main() {
     );
 
     repository = RoomRepositoryImpl(mockApi, mockMqtt, mockHive, mockSqlite);
+
+    // 預設 SQLite 返回空/錯誤（模擬本地無資料）
+    // 這避免 Mockito 返回 dummy 值干擾 fallback 邏輯
+    when(mockSqlite.getRooms()).thenAnswer((_) async => Result.ok([]));
+    when(
+      mockSqlite.getRoom(any),
+    ).thenAnswer((_) async => const Result.error(NotFoundException('房間不存在')));
+    when(mockSqlite.saveRooms(any)).thenAnswer((_) async => Result.ok(null));
   });
 
   group('RoomRepositoryImpl - getRooms', () {
@@ -147,12 +155,14 @@ void main() {
     });
 
     test('API 失敗:應該 Fallback 到過期快取', () async {
-      // 使用計數器按順序返回不同值
-      var callCount = 0;
-      when(mockHive.getRooms()).thenAnswer((_) async {
-        callCount++;
-        if (callCount == 1) return Result.ok([]); // 第一次: 空快取
-        return Result.ok(testRooms); // 第二次: 過期快取
+      // Hive 返回空 (觸發 SQLite 檢查)
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok([]));
+      // SQLite: 第一次返回空 (觸發 API), 第二次 (fallback) 返回快取
+      var sqliteCallCount = 0;
+      when(mockSqlite.getRooms()).thenAnswer((_) async {
+        sqliteCallCount++;
+        if (sqliteCallCount == 1) return Result.ok([]);
+        return Result.ok(testRooms);
       });
       when(
         mockApi.get(any),
@@ -164,8 +174,6 @@ void main() {
       final rooms = (result as Ok<List<Room>>).value;
       expect(rooms, hasLength(2));
       expect(rooms[0].id, 'room-1');
-      verify(mockHive.getRooms()).called(2);
-      verify(mockApi.get(any)).called(1);
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
@@ -821,10 +829,13 @@ void main() {
     ];
 
     test('getRooms - API 拋出 DomainException 應 fallback 到過期快取', () async {
-      var callCount = 0;
-      when(mockHive.getRooms()).thenAnswer((_) async {
-        callCount++;
-        if (callCount == 1) return Result.ok([]);
+      // Hive 返回空
+      when(mockHive.getRooms()).thenAnswer((_) async => Result.ok([]));
+      // SQLite: 第一次返回空 (觸發 API), 第二次 (fallback) 返回快取
+      var sqliteCallCount = 0;
+      when(mockSqlite.getRooms()).thenAnswer((_) async {
+        sqliteCallCount++;
+        if (sqliteCallCount == 1) return Result.ok([]);
         return Result.ok(testRooms);
       });
 
@@ -838,7 +849,6 @@ void main() {
       final rooms = (result as Ok<List<Room>>).value;
       expect(rooms, hasLength(1));
       expect(rooms[0].id, 'room-1');
-      verify(mockHive.getRooms()).called(2);
     });
 
     test('getRoom - API 拋出 DomainException 應返回該錯誤', () async {

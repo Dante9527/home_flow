@@ -68,6 +68,16 @@ void main() {
     );
 
     repository = AutomationRepositoryImpl(mockApi, mockHive, mockSqlite);
+
+    // 預設 SQLite 返回空（模擬本地無資料）
+    // 這避免 Mockito 返回 dummy 值干擾 fallback 邏輯
+    when(mockSqlite.getAutomations()).thenAnswer((_) async => Result.ok([]));
+    when(
+      mockSqlite.saveAutomations(any),
+    ).thenAnswer((_) async => Result.ok(null));
+    when(
+      mockSqlite.clearAutomations(),
+    ).thenAnswer((_) async => Result.ok(null));
   });
 
   group('AutomationRepositoryImpl - getAutomations', () {
@@ -194,13 +204,14 @@ void main() {
     });
 
     test('API 失敗:應該 Fallback 到過期快取', () async {
-      // 使用計數器按順序返回不同值
-      var callCount = 0;
-      when(mockHive.getAutomations()).thenAnswer((_) async {
-        callCount++;
-        if (callCount == 1) return Result.ok([]); // 第一次: 空快取
-        return Result.ok(testAutomations); // 第二次: 過期快取
-      });
+      // Hive 快取為空
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
+
+      // SQLite 有過期資料 (fallback 來源)
+      when(
+        mockSqlite.getAutomations(),
+      ).thenAnswer((_) async => Result.ok(testAutomations));
+
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
           ConnectivityException(
@@ -218,8 +229,6 @@ void main() {
       final automations = result.getOrThrow();
       expect(automations, hasLength(2));
       expect(automations[0].id, 'auto-1');
-      verify(mockHive.getAutomations()).called(2);
-      verify(mockApi.get(any)).called(1);
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
@@ -493,7 +502,7 @@ void main() {
       conditions: const [],
     );
 
-    test('新增自動化:應該 POST 到 API 並更新快取', () async {
+    test('新增自動化:應該 POST 到 API 並清除快取', () async {
       when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -536,7 +545,7 @@ void main() {
         ),
       );
       when(
-        mockHive.saveAutomations(any),
+        mockHive.clearAutomations(),
       ).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.createAutomation(testAutomation);
@@ -546,8 +555,9 @@ void main() {
       expect(automation.id, 'auto-new');
       expect(automation.name, '新自動化');
       verify(mockApi.post(any, data: anyNamed('data'))).called(1);
-      // createAutomation 成功後更新快取 1 次
-      verify(mockHive.saveAutomations(any)).called(1);
+      // createAutomation 成功後清除快取
+      verify(mockHive.clearAutomations()).called(1);
+      verify(mockSqlite.clearAutomations()).called(1);
     });
 
     test('更新自動化:應該 PUT 到 API 並更新快取', () async {
@@ -605,8 +615,9 @@ void main() {
       final automation = result.getOrThrow();
       expect(automation.id, 'auto-existing');
       verify(mockApi.put(any, data: anyNamed('data'))).called(1);
-      // updateAutomation 成功後更新快取 1 次
+      // updateAutomation 成功後更新快取
       verify(mockHive.saveAutomations(any)).called(1);
+      verify(mockSqlite.saveAutomations(any)).called(1);
     });
 
     test('ID 為空:應該拋出 ValidationException', () async {
@@ -758,8 +769,9 @@ void main() {
 
       expect(result.isOk, isTrue);
       verify(mockApi.delete(any)).called(1);
-      // deleteAutomation 成功後更新快取 1 次
+      // deleteAutomation 成功後更新快取
       verify(mockHive.saveAutomations(any)).called(1);
+      verify(mockSqlite.saveAutomations(any)).called(1);
     });
 
     test('ID 為空:應該拋出 ValidationException', () async {
@@ -930,14 +942,16 @@ void main() {
           conditions: const [],
         ),
       ];
-      // 使用計數器: 第一次返回空 (觸發 API), 第二次返回快取
-      var callCount = 0;
-      when(mockHive.getAutomations()).thenAnswer((_) async {
-        callCount++;
-        if (callCount == 1) return Result.ok([]);
+      // Hive 返回空 (觸發 SQLite 檢查)
+      when(mockHive.getAutomations()).thenAnswer((_) async => Result.ok([]));
+      // SQLite: 第一次返回空 (觸發 API), 第二次 (fallback) 返回快取
+      var sqliteCallCount = 0;
+      when(mockSqlite.getAutomations()).thenAnswer((_) async {
+        sqliteCallCount++;
+        if (sqliteCallCount == 1) return Result.ok([]);
         return Result.ok(cachedAutomations);
       });
-      // API 返回錯誤而非 throw
+      // API 返回錯誤
       when(mockApi.get(any)).thenAnswer(
         (_) async => const Result.error(ConnectivityException('未知錯誤')),
       );
@@ -1435,7 +1449,7 @@ void main() {
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
       when(
-        mockHive.saveAutomations(any),
+        mockHive.clearAutomations(),
       ).thenAnswer((_) async => Result.ok(null));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
@@ -1475,7 +1489,8 @@ void main() {
       final created = result.getOrThrow();
       expect(created.id, 'auto-test');
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockHive.saveAutomations(any)).called(1);
+      verify(mockHive.clearAutomations()).called(1);
+      verify(mockSqlite.clearAutomations()).called(1);
     });
 
     test('updateAutomation - cache.getAutomations 返回錯誤時應使用空列表並繼續', () async {
@@ -1525,6 +1540,7 @@ void main() {
       expect(updated.name, '更新後的自動化');
       // 應該仍然成功，使用空列表作為 fallback
       verify(mockHive.saveAutomations(any)).called(1);
+      verify(mockSqlite.saveAutomations(any)).called(1);
     });
 
     test(

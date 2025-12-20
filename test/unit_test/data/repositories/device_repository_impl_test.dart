@@ -73,6 +73,15 @@ void main() {
     mockHive = MockHiveService();
     mockSqlite = MockSqliteService();
     repository = DeviceRepositoryImpl(mockApi, mockMqtt, mockHive, mockSqlite);
+
+    // 預設 SQLite 返回空/錯誤（模擬本地無資料）
+    // 這避免 Mockito 返回 dummy 值干擾 fallback 邏輯
+    when(mockSqlite.getDevices()).thenAnswer((_) async => Result.ok([]));
+    when(
+      mockSqlite.getDevice(any),
+    ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
+    when(mockSqlite.saveDevices(any)).thenAnswer((_) async => Result.ok(null));
+    when(mockSqlite.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
   });
 
   group('DeviceRepositoryImpl - getDevices', () {
@@ -161,15 +170,13 @@ void main() {
     });
 
     test('API 失敗 Fallback:應該返回過期快取', () async {
-      var callCount = 0;
-      when(mockHive.getDevices()).thenAnswer((_) async {
-        callCount++;
-        if (callCount == 1) {
-          return Result.ok([]); // 第一次:快取無效
-        } else {
-          return Result.ok(testDevices); // 第二次:返回過期快取
-        }
-      });
+      // Hive 快取為空
+      when(mockHive.getDevices()).thenAnswer((_) async => Result.ok([]));
+
+      // SQLite 有過期資料 (fallback 來源)
+      when(
+        mockSqlite.getDevices(),
+      ).thenAnswer((_) async => Result.ok(testDevices));
 
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
@@ -186,7 +193,6 @@ void main() {
       final devices = (result as Ok<List<Device>>).value;
       expect(devices, hasLength(2));
       expect(devices[0].id, 'device-1');
-      verify(mockHive.getDevices()).called(2); // 呼叫兩次
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
@@ -273,9 +279,7 @@ void main() {
           ),
         ),
       );
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.getDevice('device-1');
 
@@ -359,9 +363,7 @@ void main() {
           ),
         ),
       );
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.toggleDevice('device-1');
 
@@ -437,9 +439,7 @@ void main() {
           ),
         ),
       );
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final result = await repository.updateDevice(testDevice);
 
@@ -547,9 +547,7 @@ void main() {
           ),
         ),
       );
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final stream = repository.watchDeviceUpdates();
       final device = await stream.first;
@@ -575,9 +573,7 @@ void main() {
           ),
         ),
       );
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final telemetry = MqttMessage(
         topic: 'devices/device-1/telemetry',
@@ -620,9 +616,7 @@ void main() {
           ),
         ),
       );
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final mqttMessage = MqttMessage(
         topic: 'devices/device-1/status',
@@ -729,9 +723,7 @@ void main() {
       when(
         mockHive.getDevice('device-new'),
       ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
-      when(
-        mockHive.updateDevice(any),
-      ).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.updateDevice(any)).thenAnswer((_) async => Result.ok(null));
 
       final stream = repository.watchDeviceUpdates();
       final device = await stream.first;
@@ -786,12 +778,13 @@ void main() {
     ];
 
     test('getDevices - API 拋出 DomainException 應 fallback 到過期快取', () async {
-      var callCount = 0;
-      when(mockHive.getDevices()).thenAnswer((_) async {
-        callCount++;
-        if (callCount == 1) return Result.ok([]); // 第一次: 空快取
-        return Result.ok(testDevices); // 第二次: 過期快取
-      });
+      // Hive 快取為空
+      when(mockHive.getDevices()).thenAnswer((_) async => Result.ok([]));
+
+      // SQLite 有過期資料 (fallback 來源)
+      when(
+        mockSqlite.getDevices(),
+      ).thenAnswer((_) async => Result.ok(testDevices));
 
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const AuthenticationException('Token 過期')),
@@ -803,7 +796,6 @@ void main() {
       final devices = (result as Ok<List<Device>>).value;
       expect(devices, hasLength(1));
       expect(devices[0].id, 'device-1');
-      verify(mockHive.getDevices()).called(2);
     });
 
     test('getDevice - API 拋出 DomainException 應返回該錯誤', () async {

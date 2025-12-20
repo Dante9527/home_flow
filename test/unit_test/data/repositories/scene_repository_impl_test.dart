@@ -75,13 +75,24 @@ void main() {
       Result.ok(Response(requestOptions: RequestOptions(path: ''))),
     );
 
-    repository = SceneRepositoryImpl(mockApi, mockHive, mockSqlite, mockDeviceRepo);
+    repository = SceneRepositoryImpl(
+      mockApi,
+      mockHive,
+      mockSqlite,
+      mockDeviceRepo,
+    );
 
     // 配置預設 stub,避免 MissingDummyValueError
     when(mockDeviceRepo.getDevices()).thenAnswer((_) async => Result.ok([]));
     when(
       mockDeviceRepo.getDevice(any),
     ).thenAnswer((_) async => Result.error(NotFoundException('設備不存在')));
+
+    // 預設 SQLite 返回空/錯誤（模擬本地無資料）
+    // 這避免 Mockito 返回 dummy 值干擾 fallback 邏輯
+    when(mockSqlite.getScenes()).thenAnswer((_) async => Result.ok([]));
+    when(mockSqlite.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+    when(mockSqlite.clearScenes()).thenAnswer((_) async => Result.ok(null));
   });
 
   group('SceneRepositoryImpl - getScenes', () {
@@ -117,9 +128,7 @@ void main() {
     ];
 
     test('快取命中:應該從快取讀取場景並在背景更新', () async {
-      when(
-        mockHive.getScenes(),
-      ).thenAnswer((_) async => Result.ok(testScenes));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok(testScenes));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -183,13 +192,15 @@ void main() {
     });
 
     test('API 失敗:應該 Fallback 到過期快取', () async {
-      final cacheResponses = [
-        <Scene>[], // 第一次:空快取
-        testScenes, // 第二次:過期快取
-      ];
-      when(
-        mockHive.getScenes(),
-      ).thenAnswer((_) async => Result.ok(cacheResponses.removeAt(0)));
+      // Hive 返回空
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
+      // SQLite: 第一次返回空 (觸發 API), 第二次 (fallback) 返回快取
+      var sqliteCallCount = 0;
+      when(mockSqlite.getScenes()).thenAnswer((_) async {
+        sqliteCallCount++;
+        if (sqliteCallCount == 1) return Result.ok([]);
+        return Result.ok(testScenes);
+      });
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(
           ConnectivityException(
@@ -207,8 +218,6 @@ void main() {
       final scenes = result.getOrThrow();
       expect(scenes, hasLength(2));
       expect(scenes[0].id, 'scene-1');
-      verify(mockHive.getScenes()).called(2);
-      verify(mockApi.get(any)).called(1);
     });
 
     test('無快取且 API 失敗:應該拋出 ConnectivityException', () async {
@@ -234,10 +243,14 @@ void main() {
     });
 
     test('API 拋出 DomainException:應該回退到過期快取', () async {
-      var call = 0;
-      when(mockHive.getScenes()).thenAnswer((_) async {
-        call++;
-        return Result.ok(call == 1 ? <Scene>[] : testScenes);
+      // Hive 返回空
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
+      // SQLite: 第一次返回空 (觸發 API), 第二次 (fallback) 返回快取
+      var sqliteCallCount = 0;
+      when(mockSqlite.getScenes()).thenAnswer((_) async {
+        sqliteCallCount++;
+        if (sqliteCallCount == 1) return Result.ok([]);
+        return Result.ok(testScenes);
       });
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ValidationException('格式錯誤')),
@@ -248,7 +261,6 @@ void main() {
       expect(result.isOk, isTrue);
       final scenes = result.getOrThrow();
       expect(scenes, hasLength(2));
-      verify(mockHive.getScenes()).called(2);
     });
 
     test('API 拋出未知例外:應該包成 ConnectivityException 並拋出', () async {
@@ -267,9 +279,7 @@ void main() {
     });
 
     test('快取命中時背景更新失敗應忽略', () async {
-      when(
-        mockHive.getScenes(),
-      ).thenAnswer((_) async => Result.ok(testScenes));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok(testScenes));
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.error(const ConnectivityException('bg fail')),
       );
@@ -754,9 +764,7 @@ void main() {
     });
 
     test('快取命中:應該從快取讀取場景', () async {
-      when(
-        mockHive.getScenes(),
-      ).thenAnswer((_) async => Result.ok(testScenes));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok(testScenes));
 
       final result = await repository.getScene('scene-1');
 
@@ -807,9 +815,7 @@ void main() {
     });
 
     test('場景不存在:應該返回 NotFoundException', () async {
-      when(
-        mockHive.getScenes(),
-      ).thenAnswer((_) async => Result.ok(testScenes));
+      when(mockHive.getScenes()).thenAnswer((_) async => Result.ok(testScenes));
       // 設置 API stub (背景更新會用到)
       when(mockApi.get(any)).thenAnswer(
         (_) async => Result.ok(
@@ -868,7 +874,7 @@ void main() {
 
     test('成功建立:應該呼叫 API 並更新快取', () async {
       when(mockHive.getScenes()).thenAnswer((_) async => Result.ok([]));
-      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.clearScenes()).thenAnswer((_) async => Result.ok(null));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -899,7 +905,9 @@ void main() {
       expect(created.id, 'new-scene');
       expect(created.name, '新場景');
       verify(mockApi.post(any, data: anyNamed('data'))).called(1);
-      verify(mockHive.saveScenes(any)).called(1);
+      // createScene 成功後清除快取
+      verify(mockHive.clearScenes()).called(1);
+      verify(mockSqlite.clearScenes()).called(1);
     });
 
     test('API 錯誤:應該返回錯誤', () async {
@@ -1312,7 +1320,7 @@ void main() {
       when(mockHive.getScenes()).thenAnswer(
         (_) async => Result.error(const ConnectivityException('快取讀取錯誤')),
       );
-      when(mockHive.saveScenes(any)).thenAnswer((_) async => Result.ok(null));
+      when(mockHive.clearScenes()).thenAnswer((_) async => Result.ok(null));
       when(mockApi.post(any, data: anyNamed('data'))).thenAnswer(
         (_) async => Result.ok(
           Response(
@@ -1342,7 +1350,8 @@ void main() {
       final created = result.getOrThrow();
       expect(created.id, 'new-scene');
       // 應該仍然成功，使用空列表作為 fallback
-      verify(mockHive.saveScenes(any)).called(1);
+      verify(mockHive.clearScenes()).called(1);
+      verify(mockSqlite.clearScenes()).called(1);
     });
 
     test('updateScene - cache.getScenes 返回錯誤時應使用空列表並繼續', () async {
