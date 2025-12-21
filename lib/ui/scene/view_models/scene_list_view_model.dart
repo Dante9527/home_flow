@@ -12,6 +12,33 @@ import '../../../domain/models/scene.dart';
 
 part 'scene_list_view_model.g.dart';
 
+/// 場景列表狀態
+///
+/// 封裝場景列表所需的所有資料狀態。
+class SceneListState {
+  /// 場景列表
+  final List<Scene> scenes;
+
+  /// 正在執行中的場景 ID 集合
+  final Set<String> executingSceneIds;
+
+  const SceneListState({
+    this.scenes = const [],
+    this.executingSceneIds = const {},
+  });
+
+  /// 複製並修改
+  SceneListState copyWith({
+    List<Scene>? scenes,
+    Set<String>? executingSceneIds,
+  }) {
+    return SceneListState(
+      scenes: scenes ?? this.scenes,
+      executingSceneIds: executingSceneIds ?? this.executingSceneIds,
+    );
+  }
+}
+
 /// 場景列表 ViewModel
 ///
 /// 管理場景列表的狀態和業務邏輯,包含:
@@ -21,12 +48,15 @@ part 'scene_list_view_model.g.dart';
 ///
 /// 範例:
 /// ```dart
-/// final scenesAsync = ref.watch(sceneListViewModelProvider);
+/// final stateAsync = ref.watch(sceneListViewModelProvider);
 /// final sceneNotifier = ref.read(sceneListViewModelProvider.notifier);
 ///
 /// // 取得場景列表
-/// scenesAsync.when(
-///   data: (scenes) => SceneList(scenes: scenes),
+/// stateAsync.when(
+///   data: (state) => SceneList(
+///     scenes: state.scenes,
+///     executingSceneIds: state.executingSceneIds,
+///   ),
 ///   loading: () => SceneListSkeleton(),
 ///   error: (e, st) => ErrorView(message: e.toString()),
 /// );
@@ -37,8 +67,9 @@ part 'scene_list_view_model.g.dart';
 @riverpod
 class SceneListViewModel extends _$SceneListViewModel {
   @override
-  FutureOr<List<Scene>> build() async {
-    return _loadScenes();
+  FutureOr<SceneListState> build() async {
+    final scenes = await _loadScenes();
+    return SceneListState(scenes: scenes);
   }
 
   /// 載入場景列表
@@ -64,6 +95,16 @@ class SceneListViewModel extends _$SceneListViewModel {
   ///
   /// 返回執行是否成功。若 Provider 已被釋放則返回 false
   Future<bool> executeScene(String sceneId) async {
+    // 標記場景為執行中
+    final currentState = state.value;
+    if (currentState != null) {
+      state = AsyncData(
+        currentState.copyWith(
+          executingSceneIds: {...currentState.executingSceneIds, sceneId},
+        ),
+      );
+    }
+
     final repository = await ref.read(sceneRepositoryProvider.future);
 
     // 檢查 Provider 是否仍然有效
@@ -71,8 +112,15 @@ class SceneListViewModel extends _$SceneListViewModel {
 
     final result = await repository.executeScene(sceneId);
 
-    // 再次檢查
-    if (!ref.mounted) return false;
+    // 移除執行中標記
+    if (ref.mounted && state.value != null) {
+      final updated = state.value!;
+      state = AsyncData(
+        updated.copyWith(
+          executingSceneIds: {...updated.executingSceneIds}..remove(sceneId),
+        ),
+      );
+    }
 
     return result.fold(
       onOk: (_) => true,
@@ -105,10 +153,10 @@ class SceneListViewModel extends _$SceneListViewModel {
         // 從列表中移除已刪除的場景
         final currentState = state.value;
         if (currentState != null) {
-          final updatedScenes = currentState
+          final updatedScenes = currentState.scenes
               .where((s) => s.id != sceneId)
               .toList();
-          state = AsyncData(updatedScenes);
+          state = AsyncData(currentState.copyWith(scenes: updatedScenes));
         }
         return true;
       },
@@ -127,7 +175,7 @@ class SceneListViewModel extends _$SceneListViewModel {
       // 檢查 Provider 是否仍然有效
       if (!ref.mounted) return;
 
-      state = AsyncData(scenes);
+      state = AsyncData(SceneListState(scenes: scenes));
     } catch (e) {
       // 檢查 Provider 是否仍然有效
       if (!ref.mounted) return;
