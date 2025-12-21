@@ -27,14 +27,31 @@ class HomeState {
   /// 設備列表
   final List<Device> devices;
 
+  /// 設備 ID 到索引的映射（用於 O(1) 查找）
+  final Map<String, int> _deviceIndex;
+
   /// 錯誤訊息
   final String? errorMessage;
 
-  const HomeState({
-    this.rooms = const [],
-    this.devices = const [],
-    this.errorMessage,
-  });
+  /// 建構首頁狀態
+  ///
+  /// 自動建立設備索引以支援 O(1) 設備查找。
+  HomeState({this.rooms = const [], this.devices = const [], this.errorMessage})
+    : _deviceIndex = {
+        for (var i = 0; i < devices.length; i++) devices[i].id: i,
+      };
+
+  /// O(1) 更新單一設備
+  ///
+  /// 返回新的 HomeState，若設備不存在則返回原狀態。
+  HomeState updateDevice(Device device) {
+    final index = _deviceIndex[device.id];
+    if (index == null) return this;
+
+    final newDevices = List<Device>.from(devices);
+    newDevices[index] = device;
+    return copyWith(devices: newDevices);
+  }
 
   /// 線上設備數量
   int get onlineDeviceCount => devices
@@ -92,7 +109,7 @@ class HomeState {
 /// // 重新載入
 /// await homeNotifier.refresh();
 /// ```
-@riverpod
+@Riverpod(keepAlive: true)
 class HomeViewModel extends _$HomeViewModel {
   @override
   FutureOr<HomeState> build() async {
@@ -149,20 +166,19 @@ class HomeViewModel extends _$HomeViewModel {
     final currentState = state.value;
     if (currentState == null) return;
 
-    // 更新設備列表中的設備
-    final updatedDevices = currentState.devices.map((device) {
-      if (device.id == updatedDevice.id) {
-        return updatedDevice;
-      }
-      return device;
-    }).toList();
+    // O(1) 更新設備列表中的設備
+    final updatedState = currentState.updateDevice(updatedDevice);
+
+    // 如果設備未找到，不需要更新
+    if (identical(updatedState, currentState)) return;
 
     // 更新房間統計
-    final updatedRooms = _updateRoomStats(currentState.rooms, updatedDevices);
-
-    state = AsyncData(
-      currentState.copyWith(devices: updatedDevices, rooms: updatedRooms),
+    final updatedRooms = _updateRoomStats(
+      updatedState.rooms,
+      updatedState.devices,
     );
+
+    state = AsyncData(updatedState.copyWith(rooms: updatedRooms));
   }
 
   /// 更新房間統計資訊
