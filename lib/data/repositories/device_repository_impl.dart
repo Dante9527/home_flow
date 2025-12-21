@@ -3,6 +3,8 @@
 /// 提供設備資料存取功能,整合 REST API、MQTT 實時更新與本地快取服務
 library;
 
+import 'dart:async';
+
 import 'package:home_flow/config/constants/api_endpoints.dart' as api_endpoints;
 import 'package:home_flow/config/constants/mqtt_topics.dart' as mqtt_topics;
 import 'package:home_flow/data/models/dto/device_dto.dart';
@@ -73,6 +75,15 @@ class DeviceRepositoryImpl implements DeviceRepository {
   final SqliteService _sqlite;
 
   final Logger _logger = Logger();
+
+  /// 背景更新防抖計時器
+  Timer? _refreshDebounceTimer;
+
+  /// 背景更新防抖延遲
+  static const _refreshDebounceDelay = Duration(seconds: 2);
+
+  /// 是否正在進行背景更新
+  bool _isRefreshing = false;
 
   DeviceRepositoryImpl(this._api, this._mqtt, this._hive, this._sqlite);
 
@@ -313,21 +324,43 @@ class DeviceRepositoryImpl implements DeviceRepository {
   }
 
   /// 背景更新設備列表 (不阻塞 UI)
+  ///
+  /// 實作防抖機制:
+  /// 1. 如果已經在更新中，跳過此次請求
+  /// 2. 使用 2 秒防抖延遲，合併短時間內的多次請求
   void _refreshDevicesInBackground() {
-    _api.get(api_endpoints.devices).then((result) async {
-      if (result case Ok(:final value)) {
-        final List<dynamic> jsonList = value.data as List<dynamic>;
-        final dtos = jsonList.map((json) => DeviceDto.fromJson(json)).toList();
-        final devices = DeviceMapper.toDomainList(dtos);
+    // 如果已經在更新中，跳過
+    if (_isRefreshing) {
+      _logger.d('背景更新已在進行中，跳過此次請求');
+      return;
+    }
 
-        // 同時更新 Hive 和 SQLite
-        await Future.wait([
-          _hive.saveDevices(devices),
-          _sqlite.saveDevices(devices),
-        ]);
-        _logger.d('背景更新 Hive + SQLite 完成 (${devices.length} 個設備)');
-      } else if (result case Error(:final error)) {
-        _logger.w('背景更新失敗: $error');
+    // 取消之前的計時器
+    _refreshDebounceTimer?.cancel();
+
+    // 設定新的延遲執行
+    _refreshDebounceTimer = Timer(_refreshDebounceDelay, () async {
+      _isRefreshing = true;
+      try {
+        final result = await _api.get(api_endpoints.devices);
+        if (result case Ok(:final value)) {
+          final List<dynamic> jsonList = value.data as List<dynamic>;
+          final dtos = jsonList
+              .map((json) => DeviceDto.fromJson(json))
+              .toList();
+          final devices = DeviceMapper.toDomainList(dtos);
+
+          // 同時更新 Hive 和 SQLite
+          await Future.wait([
+            _hive.saveDevices(devices),
+            _sqlite.saveDevices(devices),
+          ]);
+          _logger.d('背景更新 Hive + SQLite 完成 (${devices.length} 個設備)');
+        } else if (result case Error(:final error)) {
+          _logger.w('背景更新失敗: $error');
+        }
+      } finally {
+        _isRefreshing = false;
       }
     });
   }
