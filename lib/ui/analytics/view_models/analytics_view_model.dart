@@ -58,36 +58,28 @@ class AnalyticsViewModel extends _$AnalyticsViewModel {
   /// 參數:
   /// - [dateRange] 新的日期範圍
   Future<void> setDateRange(DateRange dateRange) async {
+    state = const AsyncLoading();
     try {
-      state = const AsyncLoading();
       final analytics = await _loadAnalytics(dateRange);
+      if (!ref.mounted) return;
       state = AsyncData(analytics);
-    } on StateError {
-      // Provider 已被 dispose，忽略狀態更新
     } catch (e) {
-      try {
-        state = AsyncError(e, StackTrace.current);
-      } on StateError {
-        // Provider 已被 dispose，忽略狀態更新
-      }
+      if (!ref.mounted) return;
+      state = AsyncError(e, StackTrace.current);
     }
   }
 
   /// 重新載入分析資料
   Future<void> refresh() async {
     final currentDateRange = state.value?.dateRange ?? DateRange.last7Days;
+    state = const AsyncLoading();
     try {
-      state = const AsyncLoading();
       final analytics = await _loadAnalytics(currentDateRange);
+      if (!ref.mounted) return;
       state = AsyncData(analytics);
-    } on StateError {
-      // Provider 已被 dispose，忽略狀態更新
     } catch (e) {
-      try {
-        state = AsyncError(e, StackTrace.current);
-      } on StateError {
-        // Provider 已被 dispose，忽略狀態更新
-      }
+      if (!ref.mounted) return;
+      state = AsyncError(e, StackTrace.current);
     }
   }
 }
