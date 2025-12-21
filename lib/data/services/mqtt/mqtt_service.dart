@@ -62,6 +62,9 @@ class MqttService {
   int _retryCount = 0;
   static const int _maxRetries = 3;
 
+  /// 已訂閱的主題集合（用於去重）
+  final Set<String> _subscribedTopics = {};
+
   final Logger _logger;
 
   MqttService({
@@ -179,7 +182,8 @@ class MqttService {
 
   /// 訂閱指定的 MQTT 主題
   ///
-  /// 若未連線則記錄警告並返回。訂閱成功時會觸發 [_onSubscribed] 回調
+  /// 若未連線則記錄警告並返回。若主題已訂閱則跳過（去重機制）。
+  /// 訂閱成功時會觸發 [_onSubscribed] 回調
   ///
   /// 參數:
   /// - [topic] MQTT 主題,支援通配符 `+` (單層) 和 `#` (多層)
@@ -190,8 +194,15 @@ class MqttService {
       return;
     }
 
+    // 去重：如果已訂閱則跳過
+    if (_subscribedTopics.contains(topic)) {
+      _logger.d('主題已訂閱,跳過: $topic');
+      return;
+    }
+
     final mqttQos = _mapQos(qos);
     _client.subscribe(topic, mqttQos);
+    _subscribedTopics.add(topic);
     _logger.i('訂閱 MQTT 主題: $topic (QoS: $qos)');
   }
 
@@ -208,6 +219,7 @@ class MqttService {
     }
 
     _client.unsubscribe(topic);
+    _subscribedTopics.remove(topic);
     _logger.i('取消訂閱 MQTT 主題: $topic');
   }
 
