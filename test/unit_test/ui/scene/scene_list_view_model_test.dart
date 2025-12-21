@@ -65,7 +65,7 @@ void main() {
 
         final state = await container.read(sceneListViewModelProvider.future);
 
-        expect(state, hasLength(3));
+        expect(state.scenes, hasLength(3));
         verify(mockSceneRepository.getScenes()).called(1);
       });
 
@@ -170,8 +170,8 @@ void main() {
 
         verify(mockSceneRepository.deleteScene('scene-1')).called(1);
         final state = await container.read(sceneListViewModelProvider.future);
-        expect(state, hasLength(1));
-        expect(state.first.id, 'scene-2');
+        expect(state.scenes, hasLength(1));
+        expect(state.scenes.first.id, 'scene-2');
       });
     });
 
@@ -195,7 +195,7 @@ void main() {
         await container.read(sceneListViewModelProvider.notifier).refresh();
 
         final state = await container.read(sceneListViewModelProvider.future);
-        expect(state, hasLength(4));
+        expect(state.scenes, hasLength(4));
         verify(mockSceneRepository.getScenes()).called(2); // 初始 + refresh
       });
     });

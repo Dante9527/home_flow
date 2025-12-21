@@ -38,7 +38,7 @@ void main() {
 
     /// 建立測試 Widget
     Widget createTestWidget({
-      required AsyncValue<List<Scene>> asyncValue,
+      required AsyncValue<SceneListState> asyncValue,
       Size screenSize = galaxyS21,
     }) {
       return ProviderScope(
@@ -91,7 +91,9 @@ void main() {
     group('成功載入資料', () {
       testWidgets('應顯示所有場景名稱', (tester) async {
         await tester.pumpWidget(
-          createTestWidget(asyncValue: AsyncData(testScenes)),
+          createTestWidget(
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -102,7 +104,9 @@ void main() {
 
       testWidgets('應顯示 SceneCard', (tester) async {
         await tester.pumpWidget(
-          createTestWidget(asyncValue: AsyncData(testScenes)),
+          createTestWidget(
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -111,7 +115,9 @@ void main() {
 
       testWidgets('應顯示新增場景按鈕', (tester) async {
         await tester.pumpWidget(
-          createTestWidget(asyncValue: AsyncData(testScenes)),
+          createTestWidget(
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -120,7 +126,9 @@ void main() {
 
       testWidgets('應顯示 AdaptiveScaffold', (tester) async {
         await tester.pumpWidget(
-          createTestWidget(asyncValue: AsyncData(testScenes)),
+          createTestWidget(
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -130,21 +138,27 @@ void main() {
 
     group('空狀態', () {
       testWidgets('無場景時應顯示「沒有場景」', (tester) async {
-        await tester.pumpWidget(createTestWidget(asyncValue: AsyncData([])));
+        await tester.pumpWidget(
+          createTestWidget(asyncValue: AsyncData(const SceneListState())),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('沒有場景'), findsOneWidget);
       });
 
       testWidgets('空狀態應顯示新增場景按鈕', (tester) async {
-        await tester.pumpWidget(createTestWidget(asyncValue: AsyncData([])));
+        await tester.pumpWidget(
+          createTestWidget(asyncValue: AsyncData(const SceneListState())),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('建立場景'), findsOneWidget);
       });
 
       testWidgets('空狀態應顯示說明文字', (tester) async {
-        await tester.pumpWidget(createTestWidget(asyncValue: AsyncData([])));
+        await tester.pumpWidget(
+          createTestWidget(asyncValue: AsyncData(const SceneListState())),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('建立場景來自動執行一系列動作'), findsOneWidget);
@@ -189,7 +203,7 @@ void main() {
       testWidgets('手機版應顯示 RefreshIndicator', (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            asyncValue: AsyncData(testScenes),
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
             screenSize: galaxyS21,
           ),
         );
@@ -201,7 +215,7 @@ void main() {
       testWidgets('平板版應顯示場景數量', (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            asyncValue: AsyncData(testScenes),
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
             screenSize: iPadPro12_9,
           ),
         );
@@ -213,7 +227,7 @@ void main() {
       testWidgets('平板版應顯示「所有場景」標題', (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            asyncValue: AsyncData(testScenes),
+            asyncValue: AsyncData(SceneListState(scenes: testScenes)),
             screenSize: iPadPro12_9,
           ),
         );
@@ -229,17 +243,17 @@ void main() {
 ///
 /// 用於測試的假 ViewModel，支援精確控制 AsyncNotifier 狀態。
 class _MockSceneListViewModel extends SceneListViewModel {
-  final AsyncValue<List<Scene>> _mockState;
-  final Completer<List<Scene>> _completer = Completer<List<Scene>>();
+  final AsyncValue<SceneListState> _mockState;
+  final Completer<SceneListState> _completer = Completer<SceneListState>();
 
   _MockSceneListViewModel(this._mockState);
 
   @override
-  FutureOr<List<Scene>> build() {
+  FutureOr<SceneListState> build() {
     final mockState = _mockState;
-    if (mockState is AsyncData<List<Scene>>) {
+    if (mockState is AsyncData<SceneListState>) {
       return mockState.value;
-    } else if (mockState is AsyncError<List<Scene>>) {
+    } else if (mockState is AsyncError<SceneListState>) {
       throw mockState.error;
     } else {
       // AsyncLoading - 返回永不完成的 Future
