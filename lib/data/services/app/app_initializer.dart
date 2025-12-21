@@ -55,23 +55,28 @@ class InitializationResult {
 /// ```
 @riverpod
 Future<InitializationResult> appInitializer(Ref ref) async {
-  // 1. 初始化 Token Storage（等待 SharedPreferences）
-  final tokenStorage = await ref.watch(tokenStorageServiceProvider.future);
+  // 1. 同時啟動所有獨立的 Provider（避免 async gap）
+  final tokenStorageFuture = ref.watch(tokenStorageServiceProvider.future);
+  final hiveFuture = ref.watch(hiveServiceProvider.future);
+  final sqliteFuture = ref.watch(sqliteServiceProvider.future);
 
-  // 2. 初始化 HiveService（Hive 快取層）
-  await ref.watch(hiveServiceProvider.future);
+  // 2. 並發等待所有服務初始化完成
+  final results = await Future.wait([
+    tokenStorageFuture,
+    hiveFuture,
+    sqliteFuture,
+  ]);
 
-  // 3. 初始化 SqliteService（SQLite 離線持久化）
-  await ref.watch(sqliteServiceProvider.future);
+  final tokenStorage = results[0] as TokenStorageService;
 
-  // 4. 檢查登入狀態
+  // 3. 檢查登入狀態
   final tokensResult = await tokenStorage.getTokens();
   final isLoggedIn = tokensResult.fold(
     onOk: (tokens) => !tokens.isExpired,
     onError: (_) => false,
   );
 
-  // 5. 更新 AuthStateNotifier（同步狀態）
+  // 4. 更新 AuthStateNotifier（同步狀態）
   final authStateNotifier = ref.read(authStateProvider);
   authStateNotifier.updateStatus(isLoggedIn);
 
