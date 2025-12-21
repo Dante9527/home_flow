@@ -40,19 +40,12 @@ import 'scene_card.dart';
 ///   builder: (context, state) => const SceneListScreen(),
 /// )
 /// ```
-class SceneListScreen extends ConsumerStatefulWidget {
+class SceneListScreen extends ConsumerWidget {
   const SceneListScreen({super.key});
 
   @override
-  ConsumerState<SceneListScreen> createState() => _SceneListScreenState();
-}
-
-class _SceneListScreenState extends ConsumerState<SceneListScreen> {
-  final Set<String> _executingScenes = {};
-
-  @override
-  Widget build(BuildContext context) {
-    final scenesAsync = ref.watch(sceneListViewModelProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stateAsync = ref.watch(sceneListViewModelProvider);
     final s = AppLocalizations.of(context);
 
     return AdaptiveScaffold(
@@ -68,14 +61,15 @@ class _SceneListScreenState extends ConsumerState<SceneListScreen> {
             ),
           ],
         ),
-        body: scenesAsync.when(
-          data: (scenes) => scenes.isEmpty
+        body: stateAsync.when(
+          data: (state) => state.scenes.isEmpty
               ? const _EmptySceneList()
               : _SceneListContent(
-                  scenes: scenes,
-                  executingScenes: _executingScenes,
-                  onExecute: _handleExecute,
-                  onDelete: _handleDelete,
+                  scenes: state.scenes,
+                  executingScenes: state.executingSceneIds,
+                  onExecute: (sceneId) => _handleExecute(context, ref, sceneId),
+                  onDelete: (sceneId, sceneName) =>
+                      _handleDelete(context, ref, sceneId, sceneName),
                   onRefresh: () =>
                       ref.read(sceneListViewModelProvider.notifier).refresh(),
                 ),
@@ -114,16 +108,16 @@ class _SceneListScreenState extends ConsumerState<SceneListScreen> {
     );
   }
 
-  Future<void> _handleExecute(String sceneId) async {
-    setState(() => _executingScenes.add(sceneId));
-
+  Future<void> _handleExecute(
+    BuildContext context,
+    WidgetRef ref,
+    String sceneId,
+  ) async {
     final success = await ref
         .read(sceneListViewModelProvider.notifier)
         .executeScene(sceneId);
 
-    if (mounted) {
-      setState(() => _executingScenes.remove(sceneId));
-
+    if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -137,7 +131,12 @@ class _SceneListScreenState extends ConsumerState<SceneListScreen> {
     }
   }
 
-  Future<void> _handleDelete(String sceneId, String sceneName) async {
+  Future<void> _handleDelete(
+    BuildContext context,
+    WidgetRef ref,
+    String sceneId,
+    String sceneName,
+  ) async {
     final s = AppLocalizations.of(context);
     final confirmed = await showConfirmDialog(
       context,
@@ -147,12 +146,12 @@ class _SceneListScreenState extends ConsumerState<SceneListScreen> {
       isDangerous: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed == true && context.mounted) {
       final success = await ref
           .read(sceneListViewModelProvider.notifier)
           .deleteScene(sceneId);
 
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(success ? s.sceneDeleteSuccess : s.sceneDeleteFailed),
