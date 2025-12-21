@@ -3,6 +3,8 @@
 /// 提供攝影機設備的控制介面，包含預覽畫面和基本控制功能
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../config/constants/app_constants.dart';
@@ -174,26 +176,15 @@ class _CameraPreview extends StatelessWidget {
                 ),
               ),
 
-            // 時間戳
+            // 時間戳（使用 Timer 每秒更新，避免每次 build 重算）
             Positioned(
               bottom: spacingMedium,
               right: spacingMedium,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: spacingSmall,
-                  vertical: spacingExtraSmall,
-                ),
-                decoration: BoxDecoration(
-                  color: fullscreenOverlay,
-                  borderRadius: BorderRadius.circular(radiusSmall),
-                ),
-                child: Text(
-                  _formatCurrentTime(),
-                  style: TextStyle(
-                    color: fullscreenForeground,
-                    fontSize: Theme.of(context).textTheme.labelSmall?.fontSize,
-                    fontFamily: 'monospace',
-                  ),
+              child: _LiveTimestamp(
+                textStyle: TextStyle(
+                  color: fullscreenForeground,
+                  fontSize: theme.textTheme.labelSmall?.fontSize,
+                  fontFamily: 'monospace',
                 ),
               ),
             ),
@@ -201,12 +192,6 @@ class _CameraPreview extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatCurrentTime() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
   }
 }
 
@@ -424,6 +409,61 @@ class _InfoRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 即時時間戳 Widget
+///
+/// 使用 Timer.periodic 每秒更新時間，避免每次 parent build 時重新計算。
+class _LiveTimestamp extends StatefulWidget {
+  final TextStyle? textStyle;
+
+  const _LiveTimestamp({this.textStyle});
+
+  @override
+  State<_LiveTimestamp> createState() => _LiveTimestampState();
+}
+
+class _LiveTimestampState extends State<_LiveTimestamp> {
+  late Timer _timer;
+  late String _currentTime;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTime = _formatTime();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _currentTime = _formatTime());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  String _formatTime() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: spacingSmall,
+        vertical: spacingExtraSmall,
+      ),
+      decoration: BoxDecoration(
+        color: fullscreenOverlay,
+        borderRadius: BorderRadius.circular(radiusSmall),
+      ),
+      child: Text(_currentTime, style: widget.textStyle),
     );
   }
 }
